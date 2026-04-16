@@ -1,0 +1,140 @@
+---
+title: "Nuclear MCP server: complete tools reference"
+description: "Full reference for all Nuclear MCP tools across Playback, Queue, Favorites, Playlists, Metadata, Dashboard, and Providers domains."
+---
+
+The Nuclear MCP server exposes four meta-tools for discovery plus a `call` tool for execution. All domain methods are invoked through `call` using `Domain.method` format. The sections below document every method available in each domain.
+
+## Meta-tools
+
+These tools let your agent explore the API without prior knowledge.
+
+| Tool | Parameter | Description |
+|---|---|---|
+| `list_methods` | `domain: string` | List all methods in a domain. Available domains: `Queue`, `Playback`, `Metadata`, `Favorites`, `Playlists`, `Dashboard`, `Providers`. |
+| `method_details` | `method: string` | Get the description, parameters, and return type for a method. Use `Domain.method` format, e.g. `Queue.addToQueue`. |
+| `describe_type` | `type: string` | Get the JSON shape of a data type like `Track`, `Queue`, `QueueItem`, etc. |
+| `call` | `method: string`, `params: object` | Call any Nuclear API method. Use `Domain.method` format and pass parameters as a JSON object. |
+
+## Domain methods
+
+<AccordionGroup>
+
+  <Accordion title="Playback — control audio transport, volume, and modes">
+    Control audio playback state, transport, seeking, volume, shuffle, and repeat.
+
+    | Method | Parameters | Returns | Description |
+    |---|---|---|---|
+    | `Playback.getState` | — | `PlaybackState` | Get the current playback state (status, seek position, duration). |
+    | `Playback.play` | — | `void` | Start or resume playback. |
+    | `Playback.pause` | — | `void` | Pause playback. |
+    | `Playback.stop` | — | `void` | Stop playback and reset position. |
+    | `Playback.toggle` | — | `void` | Toggle between play and pause. |
+    | `Playback.seekTo` | `seconds: number` | `void` | Seek to a position in seconds. |
+    | `Playback.getVolume` | — | `number` | Get the current volume level (0 to 1). |
+    | `Playback.setVolume` | `volume: number` | `void` | Set the volume level (0 to 1, where 0 is silent and 1 is full volume). |
+    | `Playback.isMuted` | — | `boolean` | Check whether audio output is muted. |
+    | `Playback.setMuted` | `muted: boolean` | `void` | Mute or unmute audio. |
+    | `Playback.isShuffleEnabled` | — | `boolean` | Check whether shuffle is enabled. |
+    | `Playback.setShuffleEnabled` | `enabled: boolean` | `void` | Enable or disable shuffle. |
+    | `Playback.getRepeatMode` | — | `"off" \| "all" \| "one"` | Get the current repeat mode: `off` (no repeat), `all` (repeat entire queue), or `one` (repeat current track). |
+    | `Playback.setRepeatMode` | `mode: "off" \| "all" \| "one"` | `void` | Set the repeat mode. |
+  </Accordion>
+
+  <Accordion title="Queue — add, remove, reorder, and navigate tracks">
+    Manage the playback queue — add, remove, reorder tracks, and control navigation.
+
+    | Method | Parameters | Returns | Description |
+    |---|---|---|---|
+    | `Queue.getQueue` | — | `Queue` | Get the current queue state. |
+    | `Queue.getCurrentItem` | — | `QueueItem \| undefined` | Get the currently playing queue item. |
+    | `Queue.addToQueue` | `tracks: Track[]` | `void` | Add tracks to the end of the queue. |
+    | `Queue.addNext` | `tracks: Track[]` | `void` | Insert tracks immediately after the current item. |
+    | `Queue.addAt` | `tracks: Track[]`, `index: number` | `void` | Insert tracks at a specific position. |
+    | `Queue.removeByIds` | `ids: string[]` | `void` | Remove items from the queue by their IDs. |
+    | `Queue.removeByIndices` | `indices: number[]` | `void` | Remove items from the queue by their indices. |
+    | `Queue.clearQueue` | — | `void` | Remove all items from the queue. |
+    | `Queue.reorder` | `fromIndex: number`, `toIndex: number` | `void` | Move a queue item from one position to another. |
+    | `Queue.goToNext` | — | `void` | Skip to the next item. |
+    | `Queue.goToPrevious` | — | `void` | Go back to the previous item. |
+    | `Queue.goToIndex` | `index: number` | `void` | Jump to a specific position in the queue. |
+    | `Queue.goToId` | `id: string` | `void` | Jump to a specific queue item by its ID. |
+    | `Queue.updateItemState` | `id: string`, `updates: QueueItemStateUpdate` | `void` | Update the loading status of a queue item. |
+  </Accordion>
+
+  <Accordion title="Favorites — read and manage favorite tracks, albums, and artists">
+    Manage favorite tracks, albums, and artists.
+
+    | Method | Parameters | Returns | Description |
+    |---|---|---|---|
+    | `Favorites.getTracks` | — | `FavoriteEntry<Track>[]` | Get all favorite tracks. |
+    | `Favorites.getAlbums` | — | `FavoriteEntry<AlbumRef>[]` | Get all favorite albums. |
+    | `Favorites.getArtists` | — | `FavoriteEntry<ArtistRef>[]` | Get all favorite artists. |
+    | `Favorites.addTrack` | `track: Track` | `void` | Add a track to favorites. |
+    | `Favorites.removeTrack` | `source: ProviderRef` | `void` | Remove a track from favorites by its provider reference. |
+    | `Favorites.isTrackFavorite` | `source: ProviderRef` | `boolean` | Check if a track is in favorites. |
+    | `Favorites.addAlbum` | `ref: AlbumRef` | `void` | Add an album to favorites. |
+    | `Favorites.removeAlbum` | `source: ProviderRef` | `void` | Remove an album from favorites by its provider reference. |
+    | `Favorites.isAlbumFavorite` | `source: ProviderRef` | `boolean` | Check if an album is in favorites. |
+    | `Favorites.addArtist` | `ref: ArtistRef` | `void` | Add an artist to favorites. |
+    | `Favorites.removeArtist` | `source: ProviderRef` | `void` | Remove an artist from favorites by its provider reference. |
+    | `Favorites.isArtistFavorite` | `source: ProviderRef` | `boolean` | Check if an artist is in favorites. |
+  </Accordion>
+
+  <Accordion title="Playlists — create, edit, import, and manage playlists">
+    Create, edit, import, and manage playlists.
+
+    | Method | Parameters | Returns | Description |
+    |---|---|---|---|
+    | `Playlists.getIndex` | — | `PlaylistIndexEntry[]` | Get the list of all playlists with summary info. |
+    | `Playlists.getPlaylist` | `id: string` | `Playlist \| null` | Get a playlist by ID with all its items. |
+    | `Playlists.createPlaylist` | `name: string` | `string` | Create a new empty playlist. Returns the playlist ID. |
+    | `Playlists.deletePlaylist` | `id: string` | `void` | Delete a playlist by ID. |
+    | `Playlists.addTracks` | `playlistId: string`, `tracks: Track[]` | `PlaylistItem[]` | Add tracks to a playlist. Returns the created playlist items. |
+    | `Playlists.removeTracks` | `playlistId: string`, `itemIds: string[]` | `void` | Remove items from a playlist by their item IDs. |
+    | `Playlists.reorderTracks` | `playlistId: string`, `from: number`, `to: number` | `void` | Move a track within a playlist from one position to another. |
+    | `Playlists.importPlaylist` | `playlist: Playlist` | `string` | Import a full playlist object. Returns the new playlist ID. |
+    | `Playlists.saveQueueAsPlaylist` | `name: string` | `string` | Save the current queue as a new playlist. Returns the playlist ID. |
+  </Accordion>
+
+  <Accordion title="Metadata — search for music and fetch artist and album info">
+    Search for music and fetch artist, album, and track metadata.
+
+    | Method | Parameters | Returns | Description |
+    |---|---|---|---|
+    | `Metadata.search` | `params: SearchParams`, `providerId?: string` | `SearchResults` | Search for artists, albums, tracks, and playlists. |
+    | `Metadata.fetchArtistBio` | `artistId: string`, `providerId?: string` | `ArtistBio` | Fetch an artist's biography and tags. |
+    | `Metadata.fetchArtistSocialStats` | `artistId: string`, `providerId?: string` | `ArtistSocialStats` | Fetch an artist's social media stats (followers, track count, etc.). |
+    | `Metadata.fetchArtistAlbums` | `artistId: string`, `providerId?: string` | `AlbumRef[]` | Fetch an artist's album discography. |
+    | `Metadata.fetchArtistTopTracks` | `artistId: string`, `providerId?: string` | `TrackRef[]` | Fetch an artist's most popular tracks. |
+    | `Metadata.fetchArtistPlaylists` | `artistId: string`, `providerId?: string` | `PlaylistRef[]` | Fetch playlists associated with an artist. |
+    | `Metadata.fetchArtistRelatedArtists` | `artistId: string`, `providerId?: string` | `ArtistRef[]` | Fetch artists similar to the given artist. |
+    | `Metadata.fetchAlbumDetails` | `albumId: string`, `providerId?: string` | `Album` | Fetch full album details including track listing. |
+  </Accordion>
+
+  <Accordion title="Dashboard — fetch trending and editorial content">
+    Fetch trending and editorial content from music providers.
+
+    | Method | Parameters | Returns | Description |
+    |---|---|---|---|
+    | `Dashboard.fetchTopTracks` | `providerId?: string` | `AttributedResult<Track>[]` | Fetch top/trending tracks, optionally from a specific provider. |
+    | `Dashboard.fetchTopArtists` | `providerId?: string` | `AttributedResult<ArtistRef>[]` | Fetch top/trending artists, optionally from a specific provider. |
+    | `Dashboard.fetchTopAlbums` | `providerId?: string` | `AttributedResult<AlbumRef>[]` | Fetch top/trending albums, optionally from a specific provider. |
+    | `Dashboard.fetchEditorialPlaylists` | `providerId?: string` | `AttributedResult<PlaylistRef>[]` | Fetch editorial/curated playlists, optionally from a specific provider. |
+    | `Dashboard.fetchNewReleases` | `providerId?: string` | `AttributedResult<AlbumRef>[]` | Fetch new album releases, optionally from a specific provider. |
+  </Accordion>
+
+  <Accordion title="Providers — list and inspect registered music providers">
+    Query registered music providers (metadata, streaming, dashboard, etc.).
+
+    | Method | Parameters | Returns | Description |
+    |---|---|---|---|
+    | `Providers.list` | `kind?: string` | `ProviderDescriptor[]` | List all registered providers, optionally filtered by kind (`metadata`, `streaming`, `lyrics`, `dashboard`). |
+    | `Providers.get` | `id: string`, `kind: string` | `ProviderDescriptor \| undefined` | Get a specific provider by ID and kind. |
+  </Accordion>
+
+</AccordionGroup>
+
+<Tip>
+Use `describe_type` to get the full shape of complex types like `Track`, `Queue`, `Playlist`, and `SearchParams` before constructing a `call` request.
+</Tip>

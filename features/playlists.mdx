@@ -1,0 +1,80 @@
+---
+title: "Create and manage playlists in Nuclear"
+description: "Create, import, export, and organize playlists in Nuclear. Import from a JSON file or external service URL, and export any playlist to share."
+---
+
+Nuclear's **Playlists** view gives you a personal music library you control. Create playlists from scratch, save the current queue as a playlist, import playlists from a JSON file or an external service URL, and export them whenever you need a backup or want to share.
+
+## Playlist management at a glance
+
+<CardGroup cols={2}>
+  <Card title="Create a playlist" icon="plus" href="/features/playlists#create-a-playlist">
+    Start a new playlist with a custom name and optional description.
+  </Card>
+  <Card title="Import from file" icon="file-import" href="/features/playlists#import-a-playlist">
+    Load a playlist from a local JSON file exported from Nuclear.
+  </Card>
+  <Card title="Import from URL" icon="link" href="/features/playlists#import-from-a-url">
+    Paste a streaming service URL and let a plugin import the tracks automatically.
+  </Card>
+  <Card title="Export a playlist" icon="file-export" href="/features/playlists#export-a-playlist">
+    Save any playlist to a JSON file you can re-import later or share.
+  </Card>
+</CardGroup>
+
+## Create a playlist
+
+<Steps>
+  <Step title="Open Playlists">
+    Click **Playlists** in the left navigation sidebar.
+  </Step>
+  <Step title="Click Create new">
+    Press the **Create new** button in the top-left of the view. A dialog opens asking for a name and optional description.
+  </Step>
+  <Step title="Name your playlist">
+    Type a name in the **Playlist name** field, add an optional description, then click **Confirm**.
+  </Step>
+  <Step title="Add tracks">
+    Open the new playlist card, then add tracks by right-clicking any search result and choosing **Add to playlist**.
+  </Step>
+</Steps>
+
+<Tip>
+  You can also create a playlist directly from the current queue. Open the **Queue** panel and choose **Save queue as playlist** to capture exactly what's playing.
+</Tip>
+
+## Import a playlist
+
+### Import from a JSON file
+
+Click the **Import** button (the download arrow icon next to **Create new**), then select **Import from JSON**. Choose a `.json` file that was previously exported from Nuclear. The playlist appears in your list immediately.
+
+### Import from a URL
+
+Some plugins let you import playlists by pasting a streaming service URL:
+
+<Steps>
+  <Step title="Open the import menu">
+    Click the **Import** button and select **Import from URL**.
+  </Step>
+  <Step title="Paste the URL">
+    Paste a playlist URL from a supported service into the input field, then click **Import**.
+  </Step>
+  <Step title="Save a local copy (optional)">
+    Imported playlists from external sources are read-only. To edit the playlist, open it and click **Save locally** to create an editable copy.
+  </Step>
+</Steps>
+
+<Note>
+  URL import requires a plugin that supports the target service. If you see the message "No plugin can handle this URL", go to **Sources** → **Playlists** and install the appropriate plugin.
+</Note>
+
+## Export a playlist
+
+Open a playlist, then click the **Export as JSON** option from the playlist actions menu. Nuclear saves a `.json` file to your chosen location. You can re-import this file on any Nuclear installation.
+
+## Browse and filter playlists
+
+The main **Playlists** view shows a card grid of all your playlists. Each card shows the playlist name, track count, and artwork (if available). Click a card to open it and see the full track listing.
+
+Use the **Filter playlists** input at the top of the list to search by name when you have many playlists.

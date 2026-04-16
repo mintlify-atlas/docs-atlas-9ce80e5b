@@ -1,0 +1,74 @@
+---
+title: "Customize Nuclear's appearance with themes"
+description: "Switch between seven built-in color themes, install community themes from the theme store, or load a custom CSS file for full control."
+---
+
+Nuclear ships with a set of built-in color themes and a theme store where the community publishes custom designs. You can also drop in your own CSS file for complete control over the look. All theme settings live in **Settings** → **Appearance** → **Themes**.
+
+## Built-in themes
+
+Nuclear includes six color variants on top of the default dark theme. Each variant changes the primary accent color used throughout the interface — borders, buttons, highlights, and the player bar:
+
+| Theme | Accent |
+|-------|--------|
+| Default | White / neutral |
+| Green | Emerald green |
+| Aqua | Cyan / teal |
+| Mint | Soft mint green |
+| Orange | Warm orange |
+| Red | Vibrant red |
+| Violet | Purple / violet |
+
+To switch themes, open **Settings** → **Appearance**, scroll to **Basic themes**, and click any theme button. The interface updates instantly with no restart required.
+
+## Theme store
+
+The **Store** tab inside **Themes** shows community-contributed themes you can install with one click. Themes are fetched from the Nuclear theme registry.
+
+<Steps>
+  <Step title="Open the theme store">
+    Go to **Settings** → **Appearance** → **Themes**, then click the **Store** tab.
+  </Step>
+  <Step title="Find a theme">
+    Browse the list or use the **Search themes** input to filter by name or author.
+  </Step>
+  <Step title="Install the theme">
+    Click **Install** next to the theme you want. Nuclear downloads and saves the theme file to your app data directory.
+  </Step>
+  <Step title="Apply the theme">
+    After installation, click **Apply** to activate the theme. The button changes to **Active** when the theme is running.
+  </Step>
+</Steps>
+
+<Note>
+  To remove a store theme, find it in the list and click **Uninstall**. Nuclear reverts to the previously active theme.
+</Note>
+
+## Custom CSS themes
+
+If you want complete control, you can write your own theme as a CSS file and load it through the **My themes** tab.
+
+<Steps>
+  <Step title="Create a CSS file">
+    Write a CSS file that overrides Nuclear's CSS custom properties. Theme files live in the `themes/` folder inside your Nuclear app data directory.
+  </Step>
+  <Step title="Open My themes">
+    Go to **Settings** → **Appearance** → **Themes** and click the **My themes** tab.
+  </Step>
+  <Step title="Select your file">
+    Use the **Advanced themes** dropdown to pick your CSS file. Nuclear applies it immediately.
+  </Step>
+</Steps>
+
+<Tip>
+  The **My themes** tab shows a description of where Nuclear looks for theme files on your system, so you know exactly where to put new CSS files.
+</Tip>
+
+## Switching themes
+
+You can switch between built-in, store, and custom themes at any time without restarting Nuclear:
+
+1. Open **Settings** (gear icon in the sidebar, or press `Ctrl+,` / `Cmd+,`)
+2. Go to **Appearance**
+3. Click **Themes** to see all three tabs: **My themes** and **Store**
+4. Select the theme you want — it applies instantly

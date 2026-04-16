@@ -1,0 +1,116 @@
+---
+title: "Build your first Nuclear plugin"
+description: "Create a Nuclear plugin from scratch: install the SDK, write lifecycle hooks, bundle with tsup, and load it in the player in five steps."
+---
+
+Nuclear plugins are JavaScript or TypeScript modules that extend the player's functionality — adding new streaming sources, scrobbling integrations, lyrics providers, and more. This guide walks you through creating a minimal plugin, building it, and loading it into Nuclear.
+
+<Steps>
+  <Step title="Create a new directory and initialize your package">
+    Create a folder for your plugin and initialize a `package.json`:
+
+    ```bash
+    mkdir my-plugin && cd my-plugin && pnpm init -y
+    ```
+  </Step>
+
+  <Step title="Install the plugin SDK">
+    Add `@nuclearplayer/plugin-sdk` as a dependency:
+
+    <CodeGroup>
+
+    ```bash npm
+    npm install @nuclearplayer/plugin-sdk
+    ```
+
+    ```bash yarn
+    yarn add @nuclearplayer/plugin-sdk
+    ```
+
+    ```bash pnpm
+    pnpm add @nuclearplayer/plugin-sdk
+    ```
+
+    </CodeGroup>
+  </Step>
+
+  <Step title="Create your plugin entry point">
+    Create `src/index.ts` and export a default object with any lifecycle hooks you need. All hooks are optional.
+
+    ```typescript src/index.ts
+    import { NuclearPluginAPI } from '@nuclearplayer/plugin-sdk';
+
+    export default {
+      async onLoad(api: NuclearPluginAPI) {
+        console.log('Plugin loaded');
+      },
+      async onEnable(api: NuclearPluginAPI) {
+        console.log('Plugin enabled');
+      },
+      async onDisable(api: NuclearPluginAPI) {
+        console.log('Plugin disabled');
+      },
+      async onUnload(api: NuclearPluginAPI) {
+        console.log('Plugin unloaded');
+      },
+    };
+    ```
+
+    The `api` object gives you access to Nuclear's domain APIs — settings, queue, playback, events, and more.
+  </Step>
+
+  <Step title="Add a build script with tsup">
+    Your plugin must be bundled into a single CommonJS file. Install `tsup` as a dev dependency and add a build script to your `package.json`:
+
+    ```json package.json
+    {
+      "name": "my-plugin",
+      "version": "0.1.0",
+      "description": "My first Nuclear plugin",
+      "author": "Your Name",
+      "main": "dist/index.js",
+      "scripts": {
+        "build": "tsup src/index.ts --dts --format cjs --minify --out-dir dist"
+      },
+      "dependencies": {
+        "@nuclearplayer/plugin-sdk": "latest"
+      },
+      "devDependencies": {
+        "tsup": "^8"
+      }
+    }
+    ```
+
+    Run the build:
+
+    ```bash
+    pnpm build
+    ```
+
+    This produces `dist/index.js`, which is what Nuclear will load.
+
+    <Note>
+      Nuclear can also load `.ts` files directly — it compiles them with esbuild at load time. You can point `main` at your source file during development to skip the build step.
+    </Note>
+  </Step>
+
+  <Step title="Load your plugin in Nuclear">
+    Open Nuclear, go to **Settings → Plugins**, and use the **Load local plugin** button to select your plugin folder. Nuclear reads your `package.json` for metadata and loads the entry file specified in `main`.
+
+    After making changes, reload the plugin from the same settings panel to pick up your updates.
+  </Step>
+</Steps>
+
+## What's next
+
+<CardGroup cols={3}>
+  <Card title="Plugin manifest" icon="file-lines" href="/development/manifest">
+    Learn every field in `package.json` that Nuclear reads, including the `nuclear` config object.
+  </Card>
+  <Card title="Lifecycle hooks" icon="rotate" href="/development/lifecycle">
+    Understand when each hook fires and how to use the `NuclearPluginAPI` object.
+  </Card>
+  <Card title="Settings API" icon="sliders" href="/development/api/settings">
+    Define and persist user-configurable settings for your plugin.
+  </Card>
+</CardGroup>

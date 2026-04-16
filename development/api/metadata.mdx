@@ -1,0 +1,295 @@
+---
+title: "Metadata API — search and fetch artist and album data"
+description: "Search across metadata providers and fetch artist bios, social stats, albums, top tracks, playlists, related artists, and album details."
+---
+
+The Metadata API lets plugins query Nuclear's metadata provider chain for rich music information. You can run a free-text search across artists, albums, tracks, and playlists, or drill into a specific artist or album to retrieve bios, stats, discographies, and more. All methods accept an optional `providerId` to target a specific registered provider; omitting it lets the host fan out to all available providers and merge results.
+
+## Methods
+
+### `search`
+
+Run a general-purpose search across one or more categories.
+
+```typescript
+search(params: SearchParams, providerId?: string): Promise<SearchResults>
+```
+
+<ParamField body="params" type="SearchParams" required>
+  <Expandable title="SearchParams properties" defaultOpen>
+    <ResponseField name="query" type="string" required>
+      Free-text search query.
+    </ResponseField>
+    <ResponseField name="types" type="SearchCategory[]">
+      Limit results to specific categories. Accepted values: `'artists'`, `'albums'`, `'tracks'`, `'playlists'`. Omit to search all categories.
+    </ResponseField>
+    <ResponseField name="limit" type="number">
+      Maximum number of results per category. The default is provider-defined.
+    </ResponseField>
+  </Expandable>
+</ParamField>
+<ParamField body="providerId" type="string">
+  ID of a specific metadata provider to query. Omit to query all registered providers.
+</ParamField>
+
+Returns a `SearchResults` object:
+
+```typescript
+type SearchResults = {
+  artists?: ArtistRef[];
+  albums?: AlbumRef[];
+  tracks?: Track[];
+  playlists?: PlaylistRef[];
+};
+```
+
+**Example:**
+
+```typescript
+const results = await api.Metadata.search({
+  query: 'Radiohead',
+  types: ['artists', 'albums'],
+  limit: 5,
+});
+
+for (const artist of results.artists ?? []) {
+  console.log(artist.name, artist.source.provider);
+}
+```
+
+### `fetchArtistBio`
+
+Fetch biographical information for an artist.
+
+```typescript
+fetchArtistBio(artistId: string, providerId?: string): Promise<ArtistBio>
+```
+
+<ParamField body="artistId" type="string" required>
+  Provider-scoped artist identifier, typically from a previous `search` result's `source.id`.
+</ParamField>
+<ParamField body="providerId" type="string">
+  Target a specific provider. If omitted, the host selects the most appropriate one.
+</ParamField>
+
+Returns an `ArtistBio`:
+
+```typescript
+type ArtistBio = {
+  name: string;
+  disambiguation?: string;
+  bio?: string;
+  onTour?: boolean;
+  artwork?: ArtworkSet;
+  tags?: string[];
+  source: ProviderRef;
+};
+```
+
+```typescript
+const bio = await api.Metadata.fetchArtistBio('radiohead-mbid');
+console.log(bio.name, bio.bio);
+```
+
+### `fetchArtistSocialStats`
+
+Fetch social and audience statistics for an artist (follower counts, city, country, etc.).
+
+```typescript
+fetchArtistSocialStats(artistId: string, providerId?: string): Promise<ArtistSocialStats>
+```
+
+<ParamField body="artistId" type="string" required>
+  Provider-scoped artist identifier.
+</ParamField>
+<ParamField body="providerId" type="string">
+  Target a specific provider.
+</ParamField>
+
+Returns an `ArtistSocialStats`:
+
+```typescript
+type ArtistSocialStats = {
+  name: string;
+  artwork?: ArtworkSet;
+  city?: string;
+  country?: string;
+  followersCount?: number;
+  followingsCount?: number;
+  trackCount?: number;
+  playlistCount?: number;
+  source: ProviderRef;
+};
+```
+
+### `fetchArtistAlbums`
+
+Fetch a list of albums associated with an artist.
+
+```typescript
+fetchArtistAlbums(artistId: string, providerId?: string): Promise<AlbumRef[]>
+```
+
+<ParamField body="artistId" type="string" required>
+  Provider-scoped artist identifier.
+</ParamField>
+<ParamField body="providerId" type="string">
+  Target a specific provider.
+</ParamField>
+
+Returns an array of `AlbumRef` objects, each containing `title`, optional `artists`, optional `artwork`, and a `source` reference.
+
+```typescript
+const albums = await api.Metadata.fetchArtistAlbums('radiohead-mbid');
+for (const album of albums) {
+  console.log(album.title);
+}
+```
+
+### `fetchArtistTopTracks`
+
+Fetch an artist's most popular tracks.
+
+```typescript
+fetchArtistTopTracks(artistId: string, providerId?: string): Promise<TrackRef[]>
+```
+
+<ParamField body="artistId" type="string" required>
+  Provider-scoped artist identifier.
+</ParamField>
+<ParamField body="providerId" type="string">
+  Target a specific provider.
+</ParamField>
+
+Returns an array of `TrackRef` objects, each containing `title`, `artists`, optional `artwork`, and a `source` reference.
+
+```typescript
+const topTracks = await api.Metadata.fetchArtistTopTracks('radiohead-mbid');
+console.log('Top track:', topTracks[0]?.title);
+```
+
+### `fetchArtistPlaylists`
+
+Fetch playlists associated with an artist (e.g. artist radio, official playlists).
+
+```typescript
+fetchArtistPlaylists(artistId: string, providerId?: string): Promise<PlaylistRef[]>
+```
+
+<ParamField body="artistId" type="string" required>
+  Provider-scoped artist identifier.
+</ParamField>
+<ParamField body="providerId" type="string">
+  Target a specific provider.
+</ParamField>
+
+Returns an array of `PlaylistRef` objects, each containing `id`, `name`, optional `artwork`, and a `source` reference.
+
+### `fetchArtistRelatedArtists`
+
+Fetch a list of artists similar to or related to the given artist.
+
+```typescript
+fetchArtistRelatedArtists(artistId: string, providerId?: string): Promise<ArtistRef[]>
+```
+
+<ParamField body="artistId" type="string" required>
+  Provider-scoped artist identifier.
+</ParamField>
+<ParamField body="providerId" type="string">
+  Target a specific provider.
+</ParamField>
+
+Returns an array of `ArtistRef` objects.
+
+```typescript
+const related = await api.Metadata.fetchArtistRelatedArtists('radiohead-mbid');
+for (const artist of related) {
+  console.log(artist.name);
+}
+```
+
+### `fetchAlbumDetails`
+
+Fetch full details for a specific album, including its track listing and release date.
+
+```typescript
+fetchAlbumDetails(albumId: string, providerId?: string): Promise<Album>
+```
+
+<ParamField body="albumId" type="string" required>
+  Provider-scoped album identifier, typically from a previous `fetchArtistAlbums` result's `source.id`.
+</ParamField>
+<ParamField body="providerId" type="string">
+  Target a specific provider.
+</ParamField>
+
+Returns an `Album` object:
+
+```typescript
+type Album = {
+  title: string;
+  artists: ArtistCredit[];
+  tracks?: TrackRef[];
+  releaseDate?: {
+    precision: 'year' | 'month' | 'day';
+    dateIso: string;
+  };
+  genres?: string[];
+  artwork?: ArtworkSet;
+  source: ProviderRef;
+};
+```
+
+```typescript
+const album = await api.Metadata.fetchAlbumDetails('ok-computer-mbid');
+console.log(album.title, 'has', album.tracks?.length, 'tracks');
+console.log('Released:', album.releaseDate?.dateIso);
+```
+
+## Full example
+
+The following plugin logs an artist bio and their top three tracks when the currently playing track changes:
+
+```typescript
+import type { NuclearPluginAPI } from '@nuclearplayer/plugin-sdk';
+
+let unsubscribe: (() => void) | undefined;
+
+export default {
+  async onEnable(api: NuclearPluginAPI) {
+    unsubscribe = api.Queue.subscribeToCurrentItem(async (item) => {
+      if (!item) return;
+
+      const primaryArtist = item.track.artists[0];
+      if (!primaryArtist) return;
+
+      // Search for the artist to get a provider-scoped ID
+      const results = await api.Metadata.search({
+        query: primaryArtist.name,
+        types: ['artists'],
+        limit: 1,
+      });
+
+      const artistRef = results.artists?.[0];
+      if (!artistRef) return;
+
+      const artistId = artistRef.source.id;
+      const providerId = artistRef.source.provider;
+
+      const [bio, topTracks] = await Promise.all([
+        api.Metadata.fetchArtistBio(artistId, providerId),
+        api.Metadata.fetchArtistTopTracks(artistId, providerId),
+      ]);
+
+      console.log(`Artist: ${bio.name}`);
+      console.log(`Bio: ${bio.bio?.slice(0, 120)}…`);
+      console.log('Top tracks:', topTracks.slice(0, 3).map((track) => track.title));
+    });
+  },
+
+  async onDisable() {
+    unsubscribe?.();
+  },
+};
+```

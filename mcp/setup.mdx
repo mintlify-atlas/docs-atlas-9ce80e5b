@@ -1,0 +1,63 @@
+---
+title: "Set up Nuclear's MCP server with your AI agent"
+description: "Enable Nuclear's MCP server in Settings, then connect Claude Code, OpenCode, Cursor, Windsurf, or any MCP-compatible agent in two steps."
+---
+
+Nuclear's MCP server runs locally alongside the player and exposes the full Nuclear API over HTTP. You enable it once in Settings, then add it to whichever AI agents you use.
+
+## Steps
+
+<Steps>
+  <Step title="Enable the MCP server in Nuclear">
+    Open Nuclear and go to **Settings** → **Integrations**. Toggle the MCP server on.
+
+    Nuclear will start the server on `http://127.0.0.1:8800/mcp`. If port 8800 is taken, it will try ports 8801 through 8809 automatically.
+  </Step>
+
+  <Step title="Add the server to your AI agent">
+    Choose your agent below and run the command or paste the config.
+
+    <CodeGroup>
+
+    ```bash Claude Code
+    claude mcp add nuclear --transport http http://127.0.0.1:8800/mcp
+    ```
+
+    ```bash Codex CLI
+    codex mcp add nuclear --url http://127.0.0.1:8800/mcp
+    ```
+
+    ```json OpenCode
+    {
+      "mcp": {
+        "nuclear": {
+          "type": "remote",
+          "url": "http://127.0.0.1:8800/mcp"
+        }
+      }
+    }
+    ```
+
+    ```json Claude Desktop / Cursor / Windsurf
+    {
+      "mcpServers": {
+        "nuclear": {
+          "url": "http://127.0.0.1:8800/mcp"
+        }
+      }
+    }
+    ```
+
+    </CodeGroup>
+
+    For Claude Desktop, Cursor, and Windsurf, paste the JSON into your agent's MCP configuration file.
+  </Step>
+</Steps>
+
+<Note>
+The MCP server only runs while Nuclear is open. If you restart Nuclear, the server starts again automatically as long as the **Integrations** toggle is on.
+</Note>
+
+<Tip>
+The MCP server is designed to be self-discoverable — your agent can call `list_methods` to explore available domains and `method_details` to learn what each method does. If you want your agent to get up to speed faster, load the [Nuclear MCP Skill](https://github.com/nukeop/nuclear/tree/master/packages/docs/public/skills/nuclear-mcp.zip), which gives it pre-loaded knowledge of all available tools.
+</Tip>

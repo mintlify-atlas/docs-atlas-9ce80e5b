@@ -1,0 +1,108 @@
+---
+title: "Provider system — extend Nuclear with new sources"
+description: "Providers are the extension point for adding new music sources and data backends to Nuclear. Learn how to register and manage them from a plugin."
+---
+
+Providers are the mechanism Nuclear uses to source music and data. A plugin can register one or more providers to supply audio streams, artist metadata, lyrics, playlist content, discovery recommendations, or dashboard content. Nuclear routes requests to whichever provider the user has selected as active for each kind.
+
+## Provider kinds
+
+Each provider declares a `kind` that tells Nuclear what role it fulfills:
+
+| Kind | Purpose |
+|---|---|
+| `metadata` | Artist bios, discographies, social stats, search results |
+| `streaming` | Audio stream URLs for tracks |
+| `lyrics` | Lyrics text for a playing track |
+| `dashboard` | Featured content shown on the home screen |
+| `playlists` | External playlist sources |
+| `discovery` | Track and artist recommendations |
+
+You can also pass any arbitrary string as a kind if you are building a custom extension point.
+
+## ProviderDescriptor
+
+Every provider you register must conform to `ProviderDescriptor`, which is the base shape shared by all provider kinds:
+
+```typescript
+type ProviderDescriptor<K extends ProviderKind = ProviderKind> = {
+  id: string;
+  kind: K;
+  name: string;
+  pluginId?: string;
+};
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | `string` | Unique stable identifier for this provider. |
+| `kind` | `ProviderKind` | The role this provider fulfills. |
+| `name` | `string` | Human-readable display name shown in Nuclear's settings. |
+| `pluginId` | `string` (optional) | Set automatically when registered through `api.Providers`. |
+
+## ProvidersHost methods
+
+The `api.Providers` object exposes the following methods:
+
+```typescript
+type ProvidersHost = {
+  register<T extends ProviderDescriptor>(provider: T): string;
+  unregister(providerId: string): boolean;
+  list<K extends ProviderKind>(kind?: K): ProviderDescriptor<K>[];
+  get<T extends ProviderDescriptor>(providerId: string | undefined, kind: ProviderKind): T | undefined;
+  clear(): void;
+  getActive(kind: ProviderKind): string | undefined;
+  setActive(kind: ProviderKind, providerId: string): void;
+  subscribe(listener: () => void): () => void;
+};
+```
+
+| Method | Returns | Description |
+|---|---|---|
+| `register(provider)` | `string` | Registers the provider and returns its assigned ID. |
+| `unregister(providerId)` | `boolean` | Removes the provider. Returns `true` on success. |
+| `list(kind?)` | `ProviderDescriptor[]` | Lists all registered providers, optionally filtered by kind. |
+| `get(providerId, kind)` | `T \| undefined` | Retrieves a single provider by ID and kind. |
+| `clear()` | `void` | Removes all registered providers. |
+| `getActive(kind)` | `string \| undefined` | Returns the ID of the currently active provider for a kind. |
+| `setActive(kind, providerId)` | `void` | Sets the active provider for a kind. |
+| `subscribe(listener)` | `() => void` | Subscribes to provider list changes. Returns an unsubscribe function. |
+
+## Registration pattern
+
+Register your provider in `onEnable` and clean up in `onDisable`. This keeps the provider available exactly while your plugin is active:
+
+```typescript
+import type { NuclearPluginAPI } from '@nuclearplayer/plugin-sdk';
+
+let providerId: string;
+
+export default {
+  async onEnable(api: NuclearPluginAPI) {
+    providerId = api.Providers.register({
+      id: 'my-plugin.my-provider',
+      kind: 'streaming',
+      name: 'My Provider',
+    });
+  },
+
+  async onDisable(api: NuclearPluginAPI) {
+    api.Providers.unregister(providerId);
+  },
+};
+```
+
+<Note>
+  `api.Providers.register()` returns the provider's ID string. Store it so you can pass it to `unregister()` later.
+</Note>
+
+## Provider guides
+
+<CardGroup cols={2}>
+  <Card title="Build a streaming provider" icon="music" href="/development/providers/streaming-provider">
+    Supply audio stream URLs so Nuclear can play tracks from your source.
+  </Card>
+  <Card title="Build a metadata provider" icon="database" href="/development/providers/metadata-provider">
+    Supply artist bios, discographies, search results, and more.
+  </Card>
+</CardGroup>

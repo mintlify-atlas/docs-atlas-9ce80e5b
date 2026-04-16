@@ -1,0 +1,306 @@
+---
+title: "Playback API — control play, pause, volume, and more"
+description: "Start, stop, seek, and toggle playback, read and change volume and mute state, control shuffle, and set repeat mode from any plugin."
+---
+
+The Playback API gives plugins full control over the audio engine. You can query the current state, issue transport commands (play, pause, stop, seek), adjust volume and mute, toggle shuffle, and cycle through repeat modes. All methods are async and resolve after the host has applied the change. Use `subscribe` to react to state changes in real time without polling.
+
+## Types
+
+### `PlaybackState`
+
+Describes the current state of the player at any point in time.
+
+```typescript
+type PlaybackState = {
+  status: PlaybackStatus;
+  seek: number;     // current playback position in seconds
+  duration: number; // total track duration in seconds
+};
+```
+
+<ResponseField name="status" type="PlaybackStatus" required>
+  Current transport status. One of `'playing'`, `'paused'`, or `'stopped'`.
+</ResponseField>
+<ResponseField name="seek" type="number" required>
+  Current playback position in seconds.
+</ResponseField>
+<ResponseField name="duration" type="number" required>
+  Total duration of the current track in seconds. `0` when no track is loaded.
+</ResponseField>
+
+### `PlaybackStatus`
+
+```typescript
+type PlaybackStatus = 'playing' | 'paused' | 'stopped';
+```
+
+### `RepeatMode`
+
+```typescript
+type RepeatMode = 'off' | 'all' | 'one';
+```
+
+| Value | Behavior |
+| ----- | -------- |
+| `'off'` | Play through the queue once, then stop. |
+| `'all'` | Loop back to the start of the queue after the last track. |
+| `'one'` | Repeat the current track indefinitely. |
+
+## Transport methods
+
+<Tabs>
+  <Tab title="play">
+    Resume or begin playback of the current queue item.
+
+    ```typescript
+    play(): Promise<void>
+    ```
+
+    ```typescript
+    await api.Playback.play();
+    ```
+  </Tab>
+  <Tab title="pause">
+    Pause playback without resetting the seek position.
+
+    ```typescript
+    pause(): Promise<void>
+    ```
+
+    ```typescript
+    await api.Playback.pause();
+    ```
+  </Tab>
+  <Tab title="stop">
+    Stop playback and reset the seek position to zero.
+
+    ```typescript
+    stop(): Promise<void>
+    ```
+
+    ```typescript
+    await api.Playback.stop();
+    ```
+  </Tab>
+  <Tab title="toggle">
+    Toggle between playing and paused. Equivalent to calling `play()` when paused or `pause()` when playing.
+
+    ```typescript
+    toggle(): Promise<void>
+    ```
+
+    ```typescript
+    await api.Playback.toggle();
+    ```
+  </Tab>
+  <Tab title="seekTo">
+    Seek to a specific position in the current track.
+
+    ```typescript
+    seekTo(seconds: number): Promise<void>
+    ```
+
+    <ParamField body="seconds" type="number" required>
+      Target position in seconds. Values outside `[0, duration]` are clamped by the host.
+    </ParamField>
+
+    ```typescript
+    // Seek to the 1-minute mark
+    await api.Playback.seekTo(60);
+    ```
+  </Tab>
+</Tabs>
+
+## State methods
+
+<Tabs>
+  <Tab title="getState">
+    Read the current `PlaybackState` snapshot.
+
+    ```typescript
+    getState(): Promise<PlaybackState>
+    ```
+
+    Returns a `PlaybackState` object with `status`, `seek`, and `duration`.
+
+    ```typescript
+    const state = await api.Playback.getState();
+    console.log(`${state.status} at ${state.seek}s / ${state.duration}s`);
+    ```
+  </Tab>
+  <Tab title="subscribe">
+    Subscribe to playback state changes. The listener is called every time the state updates (including seek position ticks during playback).
+
+    ```typescript
+    subscribe(listener: PlaybackListener): () => void
+    ```
+
+    <ParamField body="listener" type="(state: PlaybackState) => void" required>
+      Callback invoked with the new `PlaybackState` on every change.
+    </ParamField>
+
+    Returns an **unsubscribe function**. Call it to stop receiving updates.
+
+    ```typescript
+    const unsubscribe = api.Playback.subscribe((state) => {
+      if (state.status === 'stopped') {
+        console.log('Playback stopped');
+      }
+    });
+
+    // Cleanup when the plugin is unloaded
+    unsubscribe();
+    ```
+  </Tab>
+</Tabs>
+
+## Volume methods
+
+<Tabs>
+  <Tab title="getVolume">
+    Read the current volume level.
+
+    ```typescript
+    getVolume(): Promise<number>
+    ```
+
+    Returns a value in the range `[0, 1]`, where `0` is silent and `1` is full volume.
+
+    ```typescript
+    const volume = await api.Playback.getVolume();
+    console.log(`Volume is ${Math.round(volume * 100)}%`);
+    ```
+  </Tab>
+  <Tab title="setVolume">
+    Set the playback volume.
+
+    ```typescript
+    setVolume(volume: number): Promise<void>
+    ```
+
+    <ParamField body="volume" type="number" required>
+      Target volume level in the range `[0, 1]`.
+    </ParamField>
+
+    ```typescript
+    // Set volume to 75%
+    await api.Playback.setVolume(0.75);
+    ```
+  </Tab>
+  <Tab title="isMuted">
+    Check whether audio is muted.
+
+    ```typescript
+    isMuted(): Promise<boolean>
+    ```
+
+    Returns `true` if the audio is muted, `false` otherwise. Muting does not change the volume value returned by `getVolume()`.
+
+    ```typescript
+    const muted = await api.Playback.isMuted();
+    ```
+  </Tab>
+  <Tab title="setMuted">
+    Mute or unmute audio without changing the stored volume level.
+
+    ```typescript
+    setMuted(muted: boolean): Promise<void>
+    ```
+
+    <ParamField body="muted" type="boolean" required>
+      `true` to mute, `false` to unmute.
+    </ParamField>
+
+    ```typescript
+    await api.Playback.setMuted(true);
+    ```
+  </Tab>
+</Tabs>
+
+## Shuffle and repeat
+
+<Tabs>
+  <Tab title="isShuffleEnabled">
+    Check whether shuffle mode is active.
+
+    ```typescript
+    isShuffleEnabled(): Promise<boolean>
+    ```
+
+    ```typescript
+    const shuffling = await api.Playback.isShuffleEnabled();
+    ```
+  </Tab>
+  <Tab title="setShuffleEnabled">
+    Enable or disable shuffle mode.
+
+    ```typescript
+    setShuffleEnabled(enabled: boolean): Promise<void>
+    ```
+
+    <ParamField body="enabled" type="boolean" required>
+      `true` to enable shuffle, `false` to disable.
+    </ParamField>
+
+    ```typescript
+    await api.Playback.setShuffleEnabled(true);
+    ```
+  </Tab>
+  <Tab title="getRepeatMode">
+    Read the current repeat mode.
+
+    ```typescript
+    getRepeatMode(): Promise<RepeatMode>
+    ```
+
+    Returns one of `'off'`, `'all'`, or `'one'`.
+
+    ```typescript
+    const mode = await api.Playback.getRepeatMode();
+    ```
+  </Tab>
+  <Tab title="setRepeatMode">
+    Change the repeat mode.
+
+    ```typescript
+    setRepeatMode(mode: RepeatMode): Promise<void>
+    ```
+
+    <ParamField body="mode" type="RepeatMode" required>
+      One of `'off'`, `'all'`, or `'one'`.
+    </ParamField>
+
+    ```typescript
+    await api.Playback.setRepeatMode('all');
+    ```
+  </Tab>
+</Tabs>
+
+## Complete example
+
+The following plugin logs a message when a track finishes and automatically starts the next one:
+
+```typescript
+import type { NuclearPluginAPI } from '@nuclearplayer/plugin-sdk';
+
+let previousStatus: PlaybackStatus = 'stopped';
+let unsubscribe: (() => void) | undefined;
+
+export default {
+  async onEnable(api: NuclearPluginAPI) {
+    unsubscribe = api.Playback.subscribe(async (state) => {
+      if (previousStatus === 'playing' && state.status === 'stopped') {
+        console.log('Track ended — playing next');
+        await api.Queue.goToNext();
+        await api.Playback.play();
+      }
+      previousStatus = state.status;
+    });
+  },
+
+  async onDisable() {
+    unsubscribe?.();
+  },
+};
+```

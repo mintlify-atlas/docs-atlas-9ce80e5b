@@ -1,0 +1,100 @@
+---
+title: "Download Nuclear for Windows, macOS, and Linux"
+description: "Download the latest Nuclear installer for your operating system. Packages are available for Windows, macOS (Apple Silicon and Intel), and Linux."
+---
+
+Nuclear provides native installers for every major desktop platform. Head to the [GitHub releases page](https://github.com/nukeop/nuclear/releases) to download the latest version, or use the table below to find the right package for your system.
+
+## Available packages
+
+| Platform | Installer formats |
+|----------|------------------|
+| Windows | `.exe` (NSIS installer), `.msi` |
+| macOS | `.dmg` (Apple Silicon), `.dmg` (Intel) |
+| Linux | `.AppImage`, `.deb`, `.rpm`, `.flatpak` |
+
+<Note>
+Nuclear supports auto-updates. Once installed, the app checks for new releases automatically and prompts you to update in the background. You do not need to re-download the installer for future versions.
+</Note>
+
+## Installation steps
+
+<Tabs>
+  <Tab title="Windows">
+    <Steps>
+      <Step title="Download the installer">
+        Go to the [GitHub releases page](https://github.com/nukeop/nuclear/releases) and download the `.exe` or `.msi` file for the latest release.
+      </Step>
+      <Step title="Run the installer">
+        Double-click the downloaded file. The NSIS installer (`.exe`) will install Nuclear for your current user account and add a shortcut to the Start menu. The `.msi` package is suitable for managed deployments.
+      </Step>
+      <Step title="Launch Nuclear">
+        Open Nuclear from the **Start** menu or desktop shortcut. The app opens and is ready to use immediately.
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="macOS">
+    <Steps>
+      <Step title="Download the DMG">
+        Go to the [GitHub releases page](https://github.com/nukeop/nuclear/releases) and download the `.dmg` that matches your Mac:
+        - **Apple Silicon** (M1, M2, M3, M4): choose the `aarch64` build
+        - **Intel**: choose the `x86_64` build
+      </Step>
+      <Step title="Open the DMG">
+        Double-click the `.dmg` file to mount it. A Finder window opens showing the Nuclear icon and an **Applications** folder shortcut.
+      </Step>
+      <Step title="Drag to Applications">
+        Drag the **Nuclear** icon into the **Applications** folder.
+      </Step>
+      <Step title="Launch Nuclear">
+        Open Nuclear from **Applications** or Spotlight. On first launch, macOS may show a security prompt — click **Open** to proceed.
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="Linux">
+    <Steps>
+      <Step title="Download the package">
+        Go to the [GitHub releases page](https://github.com/nukeop/nuclear/releases) and download the package for your distribution:
+        - `.AppImage` — works on most distributions, no installation required
+        - `.deb` — Debian, Ubuntu, and derivatives
+        - `.rpm` — Fedora, openSUSE, and RPM-based distributions
+        - `.flatpak` — any distribution with Flatpak support
+      </Step>
+      <Step title="Install or run the package">
+        Follow the instructions for your chosen format:
+
+        **AppImage** — make the file executable, then run it:
+
+        ```bash
+        chmod +x Nuclear-*.AppImage
+        ./Nuclear-*.AppImage
+        ```
+
+        **DEB package:**
+
+        ```bash
+        sudo dpkg -i nuclear-*.deb
+        ```
+
+        **RPM package:**
+
+        ```bash
+        sudo rpm -i nuclear-*.rpm
+        ```
+
+        **Flatpak:**
+
+        ```bash
+        flatpak install nuclear-*.flatpak
+        ```
+      </Step>
+      <Step title="Launch Nuclear">
+        Run Nuclear from your application launcher or from the terminal with `nuclear-music-player`. For AppImage, run the `.AppImage` file directly.
+      </Step>
+    </Steps>
+
+    <Note>
+      The AppImage does not require installation. You can store it anywhere on your filesystem and run it directly. If Nuclear does not appear in your application launcher after installation via DEB or RPM, log out and back in to refresh the application menu.
+    </Note>
+  </Tab>
+</Tabs>

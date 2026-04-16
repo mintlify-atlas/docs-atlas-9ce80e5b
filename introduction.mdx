@@ -1,0 +1,46 @@
+---
+title: "Nuclear: free streaming music player"
+description: "Nuclear is a free, open-source desktop music player that streams music from the web with no ads, no tracking, and a powerful plugin system."
+---
+
+Nuclear is a free, open-source desktop music player that streams music from the web. You can search for any artist or song, build playlists, and start listening immediately — without ads, without tracking, and without a subscription. This page covers what Nuclear is, what it can do, and how to get started.
+
+## Key features
+
+- **No ads, no tracking** — Nuclear streams music without monetizing your listening habits
+- **Search and stream** — find any song or artist and play it instantly from web sources
+- **Artist and album pages** — browse biographies, discographies, track listings, and similar artists
+- **Queue management** — shuffle, repeat, and drag-and-drop reordering
+- **Favorites** — save albums, artists, and tracks
+- **Playlists** — create, import, and export playlists, including imports from other services
+- **Themes** — choose from built-in themes or apply custom CSS
+- **Keyboard shortcuts** — control playback without leaving the keyboard
+- **Auto-updates** — Nuclear updates itself in the background
+- **Localization** — available in multiple languages
+
+## Platform support
+
+Nuclear runs on **Windows**, **macOS** (Apple Silicon and Intel), and **Linux**. You can download installers for every platform from the [GitHub releases page](https://github.com/nukeop/nuclear/releases).
+
+## Plugin system
+
+Nuclear is built around a plugin architecture. Every major feature — streaming sources, metadata, playlists, dashboard content, and music discovery — can be extended or replaced by a plugin. You can browse and install plugins directly from the built-in **plugin store**, or write your own using the [`@nuclearplayer/plugin-sdk`](https://www.npmjs.com/package/@nuclearplayer/plugin-sdk).
+
+## MCP server for AI agents
+
+Nuclear includes a built-in MCP (Model Context Protocol) server that lets AI coding agents control the player directly. Enable it in **Settings → Integrations**, then connect your agent using the HTTP endpoint. This means you can drive playback, search for music, and manage queues from tools like Claude Code, OpenCode, Codex CLI, and others.
+
+<CardGroup cols={2}>
+  <Card title="Download Nuclear" icon="download" href="/download">
+    Get the latest installer for your platform.
+  </Card>
+  <Card title="Quickstart" icon="bolt" href="/quickstart">
+    Install Nuclear and start playing music in minutes.
+  </Card>
+  <Card title="Using plugins" icon="puzzle-piece" href="/plugins/using-plugins">
+    Browse and install plugins from the built-in plugin store.
+  </Card>
+  <Card title="MCP server" icon="robot" href="/mcp/overview">
+    Let your AI agent control Nuclear via the MCP protocol.
+  </Card>
+</CardGroup>

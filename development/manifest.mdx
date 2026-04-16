@@ -1,0 +1,95 @@
+---
+title: "Plugin manifest: package.json for Nuclear plugins"
+description: "Nuclear reads your plugin's package.json as its manifest. Learn the required fields, optional fields, and the nuclear config object."
+---
+
+Nuclear uses your plugin's `package.json` as its manifest — there is no separate config file. When Nuclear loads a plugin, it reads this file to get the plugin's identity, entry point, and display metadata. This page covers every field Nuclear recognizes.
+
+## Required fields
+
+Every plugin must include these four fields:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `name` | `string` | Unique plugin ID. Scoped names like `@myorg/my-plugin` are allowed. |
+| `version` | `string` | Semver version string (e.g. `"0.1.0"`). |
+| `description` | `string` | One-line summary shown in the plugin list. |
+| `author` | `string` | Your name or organization. |
+
+## Optional fields
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `main` | `string` | Path to the plugin entry file. Defaults to `index.js` or `dist/index.js` if omitted. |
+
+## The `nuclear` config object
+
+Add a `nuclear` key to your `package.json` to provide richer metadata for the Nuclear UI:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `displayName` | `string` | Human-readable name shown in the plugin list. Defaults to `name` if omitted. |
+| `category` | `string` | Arbitrary grouping label. Common values: `source`, `integration`, `lyrics`. |
+| `icon` | `PluginIcon` | Icon for the plugin. See [Icons](#icons) below. |
+| `permissions` | `string[]` | Capabilities your plugin uses. See [Permissions](#permissions) below. |
+
+## Icons
+
+The `icon` field accepts an object of type `PluginIcon`:
+
+```typescript
+type PluginIcon = { type: 'link'; link: string };
+```
+
+The `link` value can be a local file path relative to your plugin directory or a remote URL:
+
+```json
+{ "type": "link", "link": "./icon.png" }
+{ "type": "link", "link": "https://example.com/icon.png" }
+```
+
+## Permissions
+
+Declare what your plugin does in the `permissions` array. These are currently informational — Nuclear does not enforce them at runtime, but future versions may display them to users before they enable a plugin.
+
+Common permission values:
+
+| Value | Meaning |
+|-------|---------|
+| `network` | Makes outbound HTTP requests |
+| `scrobble` | Reports listened tracks to a third-party service |
+| `playback-control` | Modifies playback state (play, pause, skip, volume) |
+| `lyrics` | Fetches or displays lyrics |
+| `search` | Queries a streaming or metadata source |
+| `storage` | Reads or writes persistent data |
+
+<Note>
+  Permissions are informational only. You do not need to declare a permission to use the corresponding API — but doing so helps users understand what your plugin does.
+</Note>
+
+## Complete example
+
+```json package.json
+{
+  "name": "@nuclear-plugin/lastfm",
+  "version": "0.1.0",
+  "description": "Scrobble tracks to Last.fm",
+  "author": "Nuclear Team",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsup src/index.ts --dts --format cjs --minify --out-dir dist"
+  },
+  "dependencies": {
+    "@nuclearplayer/plugin-sdk": "latest"
+  },
+  "devDependencies": {
+    "tsup": "^8"
+  },
+  "nuclear": {
+    "displayName": "Last.fm Scrobbler",
+    "category": "integration",
+    "icon": { "type": "link", "link": "https://example.com/lastfm-icon.png" },
+    "permissions": ["scrobble", "network"]
+  }
+}
+```

@@ -1,0 +1,119 @@
+---
+title: "Publish your plugin to the Nuclear registry"
+description: "Bundle your plugin into a single CommonJS file, complete your package.json manifest, then submit a pull request to the Nuclear plugin registry on GitHub."
+---
+
+The Nuclear plugin registry is a community-maintained repository at [github.com/NuclearPlayer/plugin-registry](https://github.com/NuclearPlayer/plugin-registry). Once your plugin is listed there, Nuclear users can discover and install it directly from the app. Publishing takes three steps: build a distributable bundle, verify your `package.json` manifest, and open a pull request.
+
+## Steps to publish
+
+<Steps>
+  <Step title="Build your plugin">
+    Nuclear loads plugins as a single CommonJS file. Use any bundler that produces one — [tsup](https://tsup.egoist.dev) is the recommended option because it handles TypeScript, tree-shaking, and minification in one command.
+
+    Install tsup as a dev dependency:
+
+    ```bash
+    pnpm add -D tsup
+    ```
+
+    Add a build script to `package.json`:
+
+    ```json
+    {
+      "scripts": {
+        "build": "tsup src/index.ts --dts --format cjs --minify --out-dir dist"
+      },
+      "devDependencies": {
+        "tsup": "^8"
+      }
+    }
+    ```
+
+    Run the build:
+
+    ```bash
+    pnpm build
+    ```
+
+    This produces `dist/index.js` — the file Nuclear will load.
+
+    <Tip>
+      Any bundler works as long as the output is a single CommonJS file (`module.exports` or `exports.default`). Rollup, esbuild, and webpack are all valid alternatives to tsup.
+    </Tip>
+  </Step>
+
+  <Step title="Complete your package.json">
+    Nuclear reads your `package.json` as the plugin manifest. Make sure the following fields are present and accurate before submitting.
+
+    **Required fields:**
+
+    | Field | Description |
+    |---|---|
+    | `name` | Unique plugin ID. Scoped names like `@my-org/nuclear-plugin-name` are allowed. |
+    | `version` | Semver version string (e.g. `1.0.0`). |
+    | `description` | One-line summary of what the plugin does. |
+    | `author` | Your name or organization. |
+    | `main` | Path to your built entry file (e.g. `dist/index.js`). |
+
+    **Nuclear-specific config** (inside the `nuclear` object):
+
+    | Field | Description |
+    |---|---|
+    | `displayName` | Friendly name shown in the Nuclear plugin list. Defaults to `name`. |
+    | `category` | Grouping label, e.g. `source`, `integration`, `lyrics`. |
+    | `icon` | Plugin icon — see the icon note below. |
+    | `permissions` | Array of capability strings the plugin uses. Informational only. |
+
+    A complete example:
+
+    ```json
+    {
+      "name": "@my-org/nuclear-plugin-example",
+      "version": "1.0.0",
+      "description": "Stream music from Example Music Service",
+      "author": "Your Name",
+      "main": "dist/index.js",
+      "nuclear": {
+        "displayName": "Example Music",
+        "category": "source",
+        "icon": { "type": "link", "link": "https://example.com/icon.png" },
+        "permissions": ["network"]
+      }
+    }
+    ```
+  </Step>
+
+  <Step title="Submit to the registry">
+    Open a pull request against [github.com/NuclearPlayer/plugin-registry](https://github.com/NuclearPlayer/plugin-registry) following the contribution instructions in that repository's README. Typically this means adding an entry for your plugin to the registry index file.
+
+    The registry maintainers will review your submission. Once merged, your plugin becomes discoverable in Nuclear.
+  </Step>
+</Steps>
+
+## Icon best practices
+
+The `icon` field accepts a `link` type pointing to a local file path or a remote URL:
+
+```typescript
+type PluginIcon = { type: 'link'; link: string };
+```
+
+```json
+{ "type": "link", "link": "https://example.com/my-plugin-icon.png" }
+```
+
+<Note>
+  Use a square PNG or SVG at least 128×128 px. Host remote icons on a stable URL — if the URL goes down, users will see a broken image. Prefer linking to the icon inside your published npm package or a permanent CDN rather than a personal server.
+</Note>
+
+## Related pages
+
+<CardGroup cols={2}>
+  <Card title="Plugin manifest" icon="file-lines" href="/development/manifest">
+    Full reference for every package.json field Nuclear reads.
+  </Card>
+  <Card title="Lifecycle hooks" icon="rotate" href="/development/lifecycle">
+    Learn how onLoad, onEnable, onDisable, and onUnload work.
+  </Card>
+</CardGroup>

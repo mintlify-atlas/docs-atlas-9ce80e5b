@@ -1,0 +1,250 @@
+---
+title: "Favorites API — read and update user favorites"
+description: "Query and modify the user's favorited tracks, albums, and artists from a Nuclear plugin. Subscribe to receive live updates on any change."
+---
+
+The Favorites API provides plugins with read-write access to the three collections that make up a user's favorites library: tracks, albums, and artists. Each item is stored as a **FavoriteEntry** that wraps the original reference alongside an ISO 8601 timestamp recording when it was added. You can check whether specific items are already favorited, add or remove them, and subscribe to changes across the entire library.
+
+Access the API via `nuclear.Favorites` inside your plugin entry point.
+
+## Types
+
+**`FavoriteEntry<T>`** wraps any favorited item:
+
+```typescript
+type FavoriteEntry<T> = {
+  ref: T;           // The favorited item (Track, AlbumRef, or ArtistRef)
+  addedAtIso: string; // ISO 8601 timestamp of when it was added
+};
+```
+
+**`FavoritesData`** is the shape passed to subscription listeners:
+
+```typescript
+type FavoritesData = {
+  tracks: FavoriteEntry<Track>[];
+  albums: FavoriteEntry<AlbumRef>[];
+  artists: FavoriteEntry<ArtistRef>[];
+};
+```
+
+## Track methods
+
+### `getTracks()`
+
+Returns every track the user has favorited.
+
+<ResponseField name="returns" type="Promise<FavoriteEntry<Track>[]>">
+  Resolves with an array of **FavoriteEntry** objects wrapping **Track** values.
+</ResponseField>
+
+---
+
+### `addTrack(track)`
+
+Adds a track to the user's favorites.
+
+<ParamField path="track" type="Track" required>
+  The **Track** object to favorite.
+</ParamField>
+
+<ResponseField name="returns" type="Promise<void>">
+  Resolves when the track has been saved to favorites.
+</ResponseField>
+
+---
+
+### `removeTrack(source)`
+
+Removes a track from favorites by its provider reference.
+
+<ParamField path="source" type="ProviderRef" required>
+  A **ProviderRef** that identifies the track by provider and ID.
+</ParamField>
+
+<ResponseField name="returns" type="Promise<void>">
+  Resolves when the track has been removed.
+</ResponseField>
+
+---
+
+### `isTrackFavorite(source)`
+
+Checks whether a specific track is currently in the user's favorites.
+
+<ParamField path="source" type="ProviderRef" required>
+  A **ProviderRef** identifying the track to check.
+</ParamField>
+
+<ResponseField name="returns" type="Promise<boolean>">
+  Resolves with `true` if the track is favorited, `false` otherwise.
+</ResponseField>
+
+---
+
+## Album methods
+
+### `getAlbums()`
+
+Returns every album the user has favorited.
+
+<ResponseField name="returns" type="Promise<FavoriteEntry<AlbumRef>[]>">
+  Resolves with an array of **FavoriteEntry** objects wrapping **AlbumRef** values.
+</ResponseField>
+
+---
+
+### `addAlbum(ref)`
+
+Adds an album to the user's favorites.
+
+<ParamField path="ref" type="AlbumRef" required>
+  The **AlbumRef** identifying the album to favorite.
+</ParamField>
+
+<ResponseField name="returns" type="Promise<void>">
+  Resolves when the album has been saved to favorites.
+</ResponseField>
+
+---
+
+### `removeAlbum(source)`
+
+Removes an album from favorites by its provider reference.
+
+<ParamField path="source" type="ProviderRef" required>
+  A **ProviderRef** identifying the album to remove.
+</ParamField>
+
+<ResponseField name="returns" type="Promise<void>">
+  Resolves when the album has been removed.
+</ResponseField>
+
+---
+
+### `isAlbumFavorite(source)`
+
+Checks whether a specific album is currently in the user's favorites.
+
+<ParamField path="source" type="ProviderRef" required>
+  A **ProviderRef** identifying the album to check.
+</ParamField>
+
+<ResponseField name="returns" type="Promise<boolean>">
+  Resolves with `true` if the album is favorited, `false` otherwise.
+</ResponseField>
+
+---
+
+## Artist methods
+
+### `getArtists()`
+
+Returns every artist the user has favorited.
+
+<ResponseField name="returns" type="Promise<FavoriteEntry<ArtistRef>[]>">
+  Resolves with an array of **FavoriteEntry** objects wrapping **ArtistRef** values.
+</ResponseField>
+
+---
+
+### `addArtist(ref)`
+
+Adds an artist to the user's favorites.
+
+<ParamField path="ref" type="ArtistRef" required>
+  The **ArtistRef** identifying the artist to favorite.
+</ParamField>
+
+<ResponseField name="returns" type="Promise<void>">
+  Resolves when the artist has been saved to favorites.
+</ResponseField>
+
+---
+
+### `removeArtist(source)`
+
+Removes an artist from favorites by their provider reference.
+
+<ParamField path="source" type="ProviderRef" required>
+  A **ProviderRef** identifying the artist to remove.
+</ParamField>
+
+<ResponseField name="returns" type="Promise<void>">
+  Resolves when the artist has been removed.
+</ResponseField>
+
+---
+
+### `isArtistFavorite(source)`
+
+Checks whether a specific artist is currently in the user's favorites.
+
+<ParamField path="source" type="ProviderRef" required>
+  A **ProviderRef** identifying the artist to check.
+</ParamField>
+
+<ResponseField name="returns" type="Promise<boolean>">
+  Resolves with `true` if the artist is favorited, `false` otherwise.
+</ResponseField>
+
+---
+
+## Subscription
+
+### `subscribe(listener)`
+
+Registers a listener that is called whenever the favorites library changes. The listener receives the complete, updated **FavoritesData** snapshot.
+
+<ParamField path="listener" type="FavoritesListener" required>
+  A callback of type `(favorites: FavoritesData) => void`. Invoked on every change to tracks, albums, or artists.
+</ParamField>
+
+<ResponseField name="returns" type="() => void">
+  A cleanup function. Call it to unsubscribe the listener.
+</ResponseField>
+
+---
+
+## Example: list favorites and add a track
+
+```typescript
+import type { NuclearPluginAPI } from '@nuclearplayer/plugin-sdk';
+
+let unsubscribe: (() => void) | undefined;
+
+export default {
+  async onEnable(api: NuclearPluginAPI) {
+    // List all favorited tracks with the date they were added
+    const favoritedTracks = await api.Favorites.getTracks();
+    for (const entry of favoritedTracks) {
+      console.log(`${entry.ref.title} — favorited at ${entry.addedAtIso}`);
+    }
+
+    // Check before adding to avoid duplicates
+    const providerRef = { provider: 'youtube', id: 'dQw4w9WgXcQ' };
+    const alreadyFavorited = await api.Favorites.isTrackFavorite(providerRef);
+
+    if (!alreadyFavorited) {
+      await api.Favorites.addTrack({
+        title: 'Never Gonna Give You Up',
+        artists: [{ name: 'Rick Astley', roles: [] }],
+        source: { provider: 'youtube', id: 'dQw4w9WgXcQ' },
+      });
+      console.log('Track added to favorites.');
+    }
+
+    // Subscribe to any future changes
+    unsubscribe = api.Favorites.subscribe((data) => {
+      console.log(
+        `Favorites updated — ${data.tracks.length} tracks, ` +
+        `${data.albums.length} albums, ${data.artists.length} artists`
+      );
+    });
+  },
+
+  async onDisable() {
+    unsubscribe?.();
+  },
+};
+```

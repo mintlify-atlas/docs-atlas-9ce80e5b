@@ -1,122 +1,109 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mint Starter Kit",
+  "name": "Nuclear",
+  "theme": "almond",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#040404",
+    "light": "#8c8c8c",
+    "dark": "#252523"
   },
-  "favicon": "/favicon.svg",
+  "favicon": "https://media.brand.dev/e1285b2e-c867-4f7f-895a-720482921633.png",
+  "logo": {
+    "light": "https://media.brand.dev/4e3ff4f3-3c9d-4842-be02-90d222275cd4.svg",
+    "dark": "https://media.brand.dev/4e3ff4f3-3c9d-4842-be02-90d222275cd4.svg"
+  },
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/nukeop/nuclear"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/nukeop/nuclear"
+    }
+  },
   "navigation": {
     "tabs": [
       {
-        "tab": "Guides",
+        "tab": "User Guide",
         "groups": [
           {
-            "group": "Getting started",
+            "group": "Get Started",
             "pages": [
-              "index",
-              "quickstart",
-              "development"
+              "introduction",
+              "download",
+              "quickstart"
             ]
           },
           {
-            "group": "Customization",
+            "group": "Core Features",
             "pages": [
-              "essentials/settings",
-              "essentials/navigation"
+              "features/search-and-playback",
+              "features/playlists",
+              "features/favorites",
+              "features/themes",
+              "features/keyboard-shortcuts"
             ]
           },
           {
-            "group": "Writing content",
+            "group": "Plugins",
             "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/reusable-snippets"
+              "plugins/using-plugins",
+              "plugins/plugin-store"
             ]
           },
           {
-            "group": "AI tools",
+            "group": "MCP & AI Integration",
             "pages": [
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
+              "mcp/overview",
+              "mcp/setup",
+              "mcp/tools-reference"
             ]
           }
         ]
       },
       {
-        "tab": "API reference",
+        "tab": "Plugin Development",
         "groups": [
           {
-            "group": "API documentation",
+            "group": "Getting Started",
             "pages": [
-              "api-reference/introduction"
+              "development/quickstart",
+              "development/manifest",
+              "development/lifecycle"
             ]
           },
           {
-            "group": "Endpoint examples",
+            "group": "Domain APIs",
             "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
+              "development/api/settings",
+              "development/api/playback",
+              "development/api/queue",
+              "development/api/streaming",
+              "development/api/metadata",
+              "development/api/playlists",
+              "development/api/favorites",
+              "development/api/events",
+              "development/api/utilities"
+            ]
+          },
+          {
+            "group": "Providers",
+            "pages": [
+              "development/providers/overview",
+              "development/providers/streaming-provider",
+              "development/providers/metadata-provider"
+            ]
+          },
+          {
+            "group": "Publishing",
+            "pages": [
+              "development/publishing"
             ]
           }
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
-    }
-  },
-  "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
-  },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
-    }
+    ]
   }
 }

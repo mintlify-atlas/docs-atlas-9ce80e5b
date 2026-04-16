@@ -1,0 +1,101 @@
+---
+title: "Nuclear plugin lifecycle: onLoad, onEnable, onDisable, onUnload"
+description: "Nuclear calls four lifecycle hooks as it loads, enables, disables, and removes your plugin. Learn when each fires and what you can do in each one."
+---
+
+Nuclear manages plugins through a defined lifecycle: load, enable, disable, and unload. Your plugin can respond to each stage by exporting a default object with the corresponding hook functions. All hooks are optional — implement only the ones you need.
+
+Each hook receives the same `NuclearPluginAPI` object, which gives you access to Nuclear's domain APIs for settings, queue, playback, events, and more.
+
+## The four hooks
+
+### `onLoad`
+
+Called after Nuclear reads your plugin's entry file and parses its manifest. Use this hook to perform one-time initialization that should happen regardless of whether the plugin is enabled — for example, registering providers or setting up internal state.
+
+```typescript
+async onLoad(api: NuclearPluginAPI) {
+  // Runs once when the plugin is first loaded
+}
+```
+
+### `onEnable`
+
+Called when the user enables the plugin in Nuclear's settings. Use this hook to start any active behavior — subscribing to events, registering UI elements, or beginning background work.
+
+```typescript
+async onEnable(api: NuclearPluginAPI) {
+  // Runs when the user turns the plugin on
+}
+```
+
+### `onDisable`
+
+Called when the user disables the plugin. Use this hook to stop active behavior cleanly — unsubscribing from events, cancelling timers, or releasing resources — without fully removing the plugin from memory.
+
+```typescript
+async onDisable(api: NuclearPluginAPI) {
+  // Runs when the user turns the plugin off
+}
+```
+
+### `onUnload`
+
+Called before Nuclear removes the plugin from memory. Use this hook for final cleanup — closing connections, persisting any unsaved state, or releasing resources that `onDisable` did not handle.
+
+```typescript
+async onUnload(api: NuclearPluginAPI) {
+  // Runs just before the plugin is removed from memory
+}
+```
+
+## Hook execution order
+
+When a plugin is enabled for the first time:
+
+1. `onLoad` — plugin code is ready, manifest is parsed
+2. `onEnable` — user has enabled the plugin
+
+When the user disables the plugin:
+
+3. `onDisable` — plugin is turned off but still in memory
+
+When the plugin is unloaded (e.g. Nuclear closes or the plugin is removed):
+
+4. `onUnload` — plugin is about to leave memory
+
+## Complete example
+
+Use the `NuclearPlugin` type from the SDK to get full TypeScript type-checking on your hook signatures:
+
+```typescript src/index.ts
+import type { NuclearPlugin, NuclearPluginAPI } from '@nuclearplayer/plugin-sdk';
+
+const plugin: NuclearPlugin = {
+  async onLoad(api: NuclearPluginAPI) {
+    api.Logger.log('Plugin loaded — initializing');
+  },
+
+  async onEnable(api: NuclearPluginAPI) {
+    api.Logger.log('Plugin enabled — starting active behavior');
+  },
+
+  async onDisable(api: NuclearPluginAPI) {
+    api.Logger.log('Plugin disabled — stopping active behavior');
+  },
+
+  async onUnload(api: NuclearPluginAPI) {
+    api.Logger.log('Plugin unloading — final cleanup');
+  },
+};
+
+export default plugin;
+```
+
+<Tip>
+  Annotating your export with `NuclearPlugin` catches typos in hook names and ensures your hook signatures match what Nuclear expects.
+</Tip>
+
+## Hook return values
+
+Each hook can return `void` or a `Promise<void>`. Nuclear awaits async hooks before proceeding to the next lifecycle stage, so you can safely perform asynchronous work (fetching data, reading files, etc.) inside any hook.

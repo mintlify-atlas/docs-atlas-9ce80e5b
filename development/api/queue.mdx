@@ -1,0 +1,402 @@
+---
+title: "Queue API — read and manage the playback queue"
+description: "Read the current queue, add and remove tracks, reorder items, navigate between tracks, and subscribe to queue changes from your plugin."
+---
+
+The Queue API exposes the full playback queue to plugins. You can read the list of queued tracks, add new ones at any position, remove tracks by ID or index, reorder items via drag-and-drop-style moves, and navigate to any track immediately. Two subscription methods let you listen for queue-wide changes or changes to the currently playing item specifically.
+
+## Types
+
+### `Queue`
+
+The top-level queue object.
+
+```typescript
+type Queue = {
+  items: QueueItem[];
+  currentIndex: number;
+};
+```
+
+<ResponseField name="items" type="QueueItem[]" required>
+  Ordered list of all items in the queue.
+</ResponseField>
+<ResponseField name="currentIndex" type="number" required>
+  Zero-based index of the item currently playing or selected. `-1` when the queue is empty.
+</ResponseField>
+
+### `QueueItem`
+
+A single entry in the queue.
+
+```typescript
+type QueueItem = {
+  id: string;
+  track: Track;
+  status: 'idle' | 'loading' | 'success' | 'error';
+  error?: string;
+  addedAtIso: string;
+};
+```
+
+<ResponseField name="id" type="string" required>
+  Stable unique identifier for this queue slot. Use this for removal or navigation by ID.
+</ResponseField>
+<ResponseField name="track" type="Track" required>
+  The track metadata associated with this queue slot.
+</ResponseField>
+<ResponseField name="status" type="'idle' | 'loading' | 'success' | 'error'" required>
+  Stream resolution state for this item.
+</ResponseField>
+<ResponseField name="error" type="string">
+  Error message if `status` is `'error'`.
+</ResponseField>
+<ResponseField name="addedAtIso" type="string" required>
+  ISO 8601 timestamp for when the item was added.
+</ResponseField>
+
+### `QueueItemStateUpdate`
+
+A partial update that can be applied to an existing queue item's mutable fields.
+
+```typescript
+type QueueItemStateUpdate = Partial<{
+  status: QueueItem['status'];
+  error: QueueItem['error'];
+}>;
+```
+
+## Reading the queue
+
+<Tabs>
+  <Tab title="getQueue">
+    Fetch the complete current queue.
+
+    ```typescript
+    getQueue(): Promise<Queue>
+    ```
+
+    Returns the full `Queue` object including all items and the current index.
+
+    ```typescript
+    const queue = await api.Queue.getQueue();
+    console.log(`${queue.items.length} tracks in queue`);
+    console.log(`Currently at index ${queue.currentIndex}`);
+    ```
+  </Tab>
+  <Tab title="getCurrentItem">
+    Fetch only the currently active queue item.
+
+    ```typescript
+    getCurrentItem(): Promise<QueueItem | undefined>
+    ```
+
+    Returns `undefined` when the queue is empty or no item is selected.
+
+    ```typescript
+    const current = await api.Queue.getCurrentItem();
+    if (current) {
+      console.log('Now playing:', current.track.title);
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Adding tracks
+
+<Tabs>
+  <Tab title="addToQueue">
+    Append tracks to the end of the queue.
+
+    ```typescript
+    addToQueue(tracks: Track[]): Promise<void>
+    ```
+
+    <ParamField body="tracks" type="Track[]" required>
+      One or more `Track` objects to append. They are added in array order.
+    </ParamField>
+
+    ```typescript
+    await api.Queue.addToQueue([
+      {
+        title: 'Karma Police',
+        artists: [{ name: 'Radiohead', roles: [] }],
+        source: { provider: 'my-plugin', id: 'track-1' },
+      },
+    ]);
+    ```
+  </Tab>
+  <Tab title="addNext">
+    Insert tracks immediately after the currently playing item.
+
+    ```typescript
+    addNext(tracks: Track[]): Promise<void>
+    ```
+
+    <ParamField body="tracks" type="Track[]" required>
+      Tracks to insert after the current item.
+    </ParamField>
+
+    ```typescript
+    // Play this track after the current one finishes
+    await api.Queue.addNext([nextTrack]);
+    ```
+  </Tab>
+  <Tab title="addAt">
+    Insert tracks at a specific queue index.
+
+    ```typescript
+    addAt(tracks: Track[], index: number): Promise<void>
+    ```
+
+    <ParamField body="tracks" type="Track[]" required>
+      Tracks to insert.
+    </ParamField>
+    <ParamField body="index" type="number" required>
+      Zero-based position at which to insert. Items currently at or after this index are shifted down.
+    </ParamField>
+
+    ```typescript
+    // Insert at position 2
+    await api.Queue.addAt([track], 2);
+    ```
+  </Tab>
+</Tabs>
+
+## Removing tracks
+
+<Tabs>
+  <Tab title="removeByIds">
+    Remove queue items by their stable `id` values.
+
+    ```typescript
+    removeByIds(ids: string[]): Promise<void>
+    ```
+
+    <ParamField body="ids" type="string[]" required>
+      Array of `QueueItem.id` strings to remove.
+    </ParamField>
+
+    ```typescript
+    await api.Queue.removeByIds(['item-id-1', 'item-id-2']);
+    ```
+  </Tab>
+  <Tab title="removeByIndices">
+    Remove queue items by their positional indices.
+
+    ```typescript
+    removeByIndices(indices: number[]): Promise<void>
+    ```
+
+    <ParamField body="indices" type="number[]" required>
+      Zero-based indices of the items to remove.
+    </ParamField>
+
+    ```typescript
+    // Remove the first and third items
+    await api.Queue.removeByIndices([0, 2]);
+    ```
+  </Tab>
+  <Tab title="clearQueue">
+    Remove all items from the queue.
+
+    ```typescript
+    clearQueue(): Promise<void>
+    ```
+
+    ```typescript
+    await api.Queue.clearQueue();
+    ```
+
+    <Warning>
+      This removes every item including the currently playing track. Playback will stop.
+    </Warning>
+  </Tab>
+</Tabs>
+
+## Reordering
+
+### `reorder`
+
+Move a single queue item from one position to another.
+
+```typescript
+reorder(fromIndex: number, toIndex: number): Promise<void>
+```
+
+<ParamField body="fromIndex" type="number" required>
+  Zero-based index of the item to move.
+</ParamField>
+<ParamField body="toIndex" type="number" required>
+  Zero-based destination index.
+</ParamField>
+
+```typescript
+// Move the item at index 4 to index 1
+await api.Queue.reorder(4, 1);
+```
+
+## Navigation
+
+<Tabs>
+  <Tab title="goToNext">
+    Advance to the next item in the queue.
+
+    ```typescript
+    goToNext(): Promise<void>
+    ```
+
+    ```typescript
+    await api.Queue.goToNext();
+    ```
+  </Tab>
+  <Tab title="goToPrevious">
+    Jump back to the previous item in the queue.
+
+    ```typescript
+    goToPrevious(): Promise<void>
+    ```
+
+    ```typescript
+    await api.Queue.goToPrevious();
+    ```
+  </Tab>
+  <Tab title="goToIndex">
+    Jump directly to a queue item by its index.
+
+    ```typescript
+    goToIndex(index: number): Promise<void>
+    ```
+
+    <ParamField body="index" type="number" required>
+      Zero-based index of the target item.
+    </ParamField>
+
+    ```typescript
+    await api.Queue.goToIndex(3);
+    ```
+  </Tab>
+  <Tab title="goToId">
+    Jump directly to a queue item by its stable ID.
+
+    ```typescript
+    goToId(id: string): Promise<void>
+    ```
+
+    <ParamField body="id" type="string" required>
+      The `QueueItem.id` of the target item.
+    </ParamField>
+
+    ```typescript
+    await api.Queue.goToId('item-id-7');
+    ```
+  </Tab>
+</Tabs>
+
+## Updating item state
+
+### `updateItemState`
+
+Patch the mutable state fields (`status`, `error`) of a queue item. Useful for streaming plugins that need to report resolution progress.
+
+```typescript
+updateItemState(id: string, updates: QueueItemStateUpdate): Promise<void>
+```
+
+<ParamField body="id" type="string" required>
+  The `QueueItem.id` to update.
+</ParamField>
+<ParamField body="updates" type="QueueItemStateUpdate" required>
+  A partial object containing `status` and/or `error` fields to apply.
+</ParamField>
+
+```typescript
+await api.Queue.updateItemState('item-id-3', {
+  status: 'error',
+  error: 'Stream URL could not be resolved',
+});
+```
+
+## Subscribing to changes
+
+<Tabs>
+  <Tab title="subscribe">
+    Listen for any change to the full queue.
+
+    ```typescript
+    subscribe(listener: (queue: Queue) => void): () => void
+    ```
+
+    <ParamField body="listener" type="(queue: Queue) => void" required>
+      Callback invoked with the updated `Queue` on every change.
+    </ParamField>
+
+    Returns an **unsubscribe function**.
+
+    ```typescript
+    const unsubscribe = api.Queue.subscribe((queue) => {
+      console.log('Queue now has', queue.items.length, 'items');
+    });
+
+    // Cleanup
+    unsubscribe();
+    ```
+  </Tab>
+  <Tab title="subscribeToCurrentItem">
+    Listen specifically for changes to the currently playing item.
+
+    ```typescript
+    subscribeToCurrentItem(listener: (item: QueueItem | undefined) => void): () => void
+    ```
+
+    <ParamField body="listener" type="(item: QueueItem | undefined) => void" required>
+      Callback invoked when the current item changes. Receives `undefined` when the queue becomes empty.
+    </ParamField>
+
+    Returns an **unsubscribe function**.
+
+    ```typescript
+    const unsubscribe = api.Queue.subscribeToCurrentItem((item) => {
+      if (item) {
+        document.title = item.track.title;
+      }
+    });
+    ```
+  </Tab>
+</Tabs>
+
+## Example — reading the queue and adding a track
+
+```typescript
+import type { NuclearPluginAPI } from '@nuclearplayer/plugin-sdk';
+
+let unsubscribe: (() => void) | undefined;
+
+export default {
+  async onEnable(api: NuclearPluginAPI) {
+    // Read the current queue
+    const queue = await api.Queue.getQueue();
+    console.log('Tracks in queue:', queue.items.map((item) => item.track.title));
+
+    // Add a new track to the end of the queue
+    await api.Queue.addToQueue([
+      {
+        title: 'Exit Music (For a Film)',
+        artists: [{ name: 'Radiohead', roles: [] }],
+        source: { provider: 'my-plugin', id: 'rh-exit-music' },
+      },
+    ]);
+
+    // React to the currently playing track changing
+    unsubscribe = api.Queue.subscribeToCurrentItem((item) => {
+      if (item) {
+        console.log('Now playing:', item.track.title);
+      }
+    });
+  },
+
+  async onDisable() {
+    unsubscribe?.();
+  },
+};
+```

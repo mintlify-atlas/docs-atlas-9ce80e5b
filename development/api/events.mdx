@@ -1,0 +1,117 @@
+---
+title: "Events API — subscribe to player lifecycle events"
+description: "Listen for player lifecycle events such as track start and track finish from a Nuclear plugin using a typed, cleanup-based subscription model."
+---
+
+The Events API lets plugins react to things happening inside the Nuclear player in real time. Instead of polling state, you register async listeners for named events and receive a strongly typed payload each time the event fires. Every call to `on` returns a cleanup function — calling it removes the listener and prevents memory leaks when your plugin is deactivated.
+
+Access the API via `nuclear.Events` inside your plugin entry point.
+
+## Methods
+
+### `on(event, listener)`
+
+Subscribes to a player event. The listener is an async function that receives the event payload. Multiple listeners for the same event are supported.
+
+<ParamField path="event" type="keyof PluginEventMap" required>
+  The name of the event to subscribe to. Must be one of the keys defined in **PluginEventMap**: `"trackStarted"` or `"trackFinished"`.
+</ParamField>
+
+<ParamField path="listener" type="PluginEventListener<E>" required>
+  An async callback with the signature `(payload: PluginEventMap[E]) => Promise<void>`. The payload type is inferred automatically from the event name.
+</ParamField>
+
+<ResponseField name="returns" type="() => void">
+  A cleanup function. Invoke it to unsubscribe this specific listener. Calling the cleanup function has no effect if the listener has already been removed.
+</ResponseField>
+
+---
+
+## Events reference
+
+The full set of events is defined by **`PluginEventMap`**:
+
+```typescript
+type PluginEventMap = {
+  trackStarted: Track;
+  trackFinished: Track;
+};
+```
+
+Both events pass a **Track** object as their payload.
+
+### `trackStarted`
+
+Fired when the player begins playing a new track. The payload is the **Track** that just started.
+
+### `trackFinished`
+
+Fired when the current track finishes playing naturally (i.e., reaches the end). The payload is the **Track** that just ended.
+
+<Note>
+  `trackFinished` is not fired when the user manually skips to a different track. Use `trackStarted` if you need to react to every track change regardless of cause.
+</Note>
+
+---
+
+## Cleanup function pattern
+
+Every listener registered with `on` must eventually be cleaned up. The recommended pattern is to store cleanup functions during `onEnable` and call them all in `onDisable`:
+
+```typescript
+import type { NuclearPluginAPI } from '@nuclearplayer/plugin-sdk';
+
+const cleanups: Array<() => void> = [];
+
+export default {
+  async onEnable(api: NuclearPluginAPI) {
+    cleanups.push(
+      api.Events.on('trackStarted', async (track) => {
+        // handle event
+      })
+    );
+  },
+
+  async onDisable() {
+    for (const cleanup of cleanups) {
+      cleanup();
+    }
+    cleanups.length = 0;
+  },
+};
+```
+
+Failing to call the cleanup function will leave the listener registered even after the plugin is no longer active, which can cause unexpected side effects and memory leaks.
+
+---
+
+## Example: subscribe to `trackStarted` and unsubscribe on disable
+
+```typescript
+import type { NuclearPluginAPI } from '@nuclearplayer/plugin-sdk';
+
+let stopListening: (() => void) | undefined;
+let stopFinishedListener: (() => void) | undefined;
+
+export default {
+  async onEnable(api: NuclearPluginAPI) {
+    // Subscribe to trackStarted — listener is async
+    stopListening = api.Events.on('trackStarted', async (track) => {
+      api.Logger.info(`Now playing: ${track.title}`);
+
+      // You can perform async work inside the listener
+      await someAsyncOperation(track);
+    });
+
+    // Also subscribe to trackFinished
+    stopFinishedListener = api.Events.on('trackFinished', async (track) => {
+      api.Logger.info(`Finished: ${track.title}`);
+    });
+  },
+
+  async onDisable() {
+    stopListening?.();
+    stopFinishedListener?.();
+  },
+};
+```

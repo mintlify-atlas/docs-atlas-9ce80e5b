@@ -1,0 +1,72 @@
+---
+title: "How to install and manage plugins in Nuclear"
+description: "Enable, disable, and load plugins in Nuclear to add streaming sources, metadata providers, lyrics, dashboard content, and discovery features."
+---
+
+Plugins extend what Nuclear can do. A plugin can add a new streaming source, fetch track metadata or lyrics, populate the dashboard with fresh content, supply playlists from external services, or power discovery features like recommendations. You install plugins from the built-in plugin store or load them directly from a folder on your computer.
+
+## Opening the plugin manager
+
+Navigate to **Plugins** in the left sidebar. The view has two tabs: **Installed** lists every plugin you have loaded, and **Store** lets you browse and install new ones.
+
+## Enabling and disabling a plugin
+
+Every installed plugin appears as a card in the **Installed** tab. On the right side of each card is a toggle. Flip the toggle on to enable the plugin or off to disable it. Disabling a plugin stops it from running without removing it — its settings and data are preserved.
+
+<Note>
+  Some plugins register a provider (for example, a streaming source). Disabling the plugin also unregisters that provider, so Nuclear will stop routing requests through it until you re-enable it.
+</Note>
+
+## Loading a plugin from a local file
+
+You can load any plugin folder from your computer without going through the store. This is useful when developing your own plugin or installing one that has not been published to the registry yet.
+
+<Steps>
+  <Step title="Open the Installed tab">
+    Go to **Plugins** in the sidebar and make sure the **Installed** tab is selected.
+  </Step>
+  <Step title="Click Add plugin">
+    Click the **Add plugin** button at the top of the panel. A system file picker opens.
+  </Step>
+  <Step title="Select the plugin folder">
+    Choose the folder that contains the plugin's `package.json`. Nuclear reads the manifest and loads the plugin immediately.
+  </Step>
+</Steps>
+
+<Tip>
+  If you are developing a plugin, use a dev install (local folder load) so you can iterate quickly. Loaded dev plugins show a **Reload** button that re-reads the folder without restarting Nuclear.
+</Tip>
+
+## Plugin categories
+
+Nuclear groups plugins by the kind of functionality they provide.
+
+| Category | What it does |
+|---|---|
+| **Streaming** | Resolves tracks to playable audio streams |
+| **Metadata** | Fetches artist biographies, album art, and track details |
+| **Lyrics** | Retrieves song lyrics displayed during playback |
+| **Dashboard** | Adds content panels to the Nuclear dashboard |
+| **Playlists** | Imports playlists from external services |
+| **Discovery** | Powers recommendations and new music exploration |
+
+You can filter by category in the **Store** tab to find plugins of a specific type.
+
+## Permissions
+
+Each plugin declares a list of permissions in its manifest. These permissions describe what parts of the Nuclear API the plugin intends to use — for example, access to the queue, playback controls, or settings. Currently, permissions are informational: Nuclear displays them so you can see what a plugin does before you install it, but it does not enforce access controls at runtime.
+
+<Warning>
+  Only install plugins from sources you trust. Because permissions are not yet enforced, a malicious plugin could access more than its declared permissions suggest.
+</Warning>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Plugin store" icon="store" href="/plugins/plugin-store">
+    Browse the built-in store to find and install community plugins.
+  </Card>
+  <Card title="Build a plugin" icon="plug" href="/development/quickstart">
+    Create your own plugin using the Nuclear Plugin SDK.
+  </Card>
+</CardGroup>

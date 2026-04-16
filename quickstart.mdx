@@ -1,80 +1,63 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: "Quickstart: install Nuclear and play your first track"
+description: "Download and install Nuclear on Windows, macOS, or Linux, then search for any artist or song and start streaming in under five minutes."
 ---
 
-## Get started in three steps
+Nuclear is quick to get running. Download an installer for your platform, install it, and you're ready to search for any artist or song and start streaming. This guide walks you through the full flow from download to first play.
 
-Get your documentation site running locally and make your first customization.
+<Steps>
+  <Step title="Download Nuclear">
+    Visit the [Nuclear releases page](https://github.com/nukeop/nuclear/releases) on GitHub and download the latest installer for your platform.
 
-### Step 1: Set up your local environment
+    | Platform | Available formats |
+    |----------|-------------------|
+    | Windows  | `.exe` installer, `.msi` |
+    | macOS    | `.dmg` (Apple Silicon and Intel) |
+    | Linux    | `.AppImage`, `.deb`, `.rpm`, `.flatpak` |
+  </Step>
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+  <Step title="Install and launch">
+    Run the installer you downloaded:
 
-### Step 2: Deploy your changes
+    - **Windows**: Run the `.exe` or `.msi` and follow the installer prompts.
+    - **macOS**: Open the `.dmg`, drag Nuclear to your Applications folder, then open it from there.
+    - **Linux AppImage**: Mark it executable with `chmod +x Nuclear-*.AppImage`, then run it. For `.deb` use `sudo dpkg -i nuclear_*.deb`, for `.rpm` use `sudo rpm -i nuclear_*.rpm`.
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    Nuclear opens to the **Dashboard** view on first launch.
+  </Step>
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+  <Step title="Search for music">
+    Click the **Search** icon in the left sidebar (or press `/`) to open the search view. Type an artist name, song title, or album and press Enter. Nuclear returns results grouped by tracks, albums, and artists.
+  </Step>
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+  <Step title="Play a track">
+    Click any track in the search results to add it to the queue and start playing. You can also right-click a track to see options like **Add to queue**, **Add to playlist**, or **Go to artist**.
 
-### Step 3: Go live
+    The playback controls appear at the bottom of the window. Use them to pause, skip, adjust volume, toggle shuffle, and change the repeat mode.
+  </Step>
+</Steps>
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+## First-launch experience
 
-## Next steps
-
-Now that you have your docs running, explore these key features:
-
-<CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
-</CardGroup>
+When you first open Nuclear, it loads a default set of plugins that power the search and streaming features. If results aren't loading, check **Settings → Plugins** to make sure the active plugins are enabled.
 
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+  Nuclear auto-updates in the background. You'll see a notification when a new version is available, and you can apply it with a single click.
 </Note>
+
+## What to explore next
+
+<CardGroup cols={2}>
+  <Card title="Search and playback" icon="magnifying-glass" href="/features/search-and-playback">
+    Learn the full search workflow, queue management, and browse artist and album pages.
+  </Card>
+  <Card title="Playlists" icon="list-music" href="/features/playlists">
+    Create playlists, import from other services, and export to share with others.
+  </Card>
+  <Card title="Plugin store" icon="store" href="/plugins/plugin-store">
+    Add new streaming sources and features by installing plugins from the store.
+  </Card>
+  <Card title="MCP & AI integration" icon="robot" href="/mcp/overview">
+    Control Nuclear from your AI coding agent using the built-in MCP server.
+  </Card>
+</CardGroup>

@@ -1,0 +1,225 @@
+---
+title: "Build a metadata provider for Nuclear"
+description: "A metadata provider supplies artist bios, discographies, social stats, and search results. Implement the MetadataHost shape and register it in your plugin."
+---
+
+A metadata provider supplies the biographical and catalogue data Nuclear displays about artists and albums: bios, social stats, discographies, top tracks, related artists, and general search results. Nuclear routes metadata requests to whichever provider the user selects in settings, so registering one makes your source available alongside the built-in options.
+
+## MetadataHost interface
+
+Your provider object must satisfy the `MetadataHost` shape. All methods accept an optional `providerId` parameter that Nuclear passes when it wants to target a specific provider explicitly — you can ignore it in most implementations.
+
+```typescript
+type MetadataHost = {
+  search: (params: SearchParams, providerId?: string) => Promise<SearchResults>;
+  fetchArtistBio: (artistId: string, providerId?: string) => Promise<ArtistBio>;
+  fetchArtistSocialStats: (artistId: string, providerId?: string) => Promise<ArtistSocialStats>;
+  fetchArtistAlbums: (artistId: string, providerId?: string) => Promise<AlbumRef[]>;
+  fetchArtistTopTracks: (artistId: string, providerId?: string) => Promise<TrackRef[]>;
+  fetchArtistPlaylists: (artistId: string, providerId?: string) => Promise<PlaylistRef[]>;
+  fetchArtistRelatedArtists: (artistId: string, providerId?: string) => Promise<ArtistRef[]>;
+  fetchAlbumDetails: (albumId: string, providerId?: string) => Promise<Album>;
+};
+```
+
+| Method | Description |
+|---|---|
+| `search` | Full-text search across artists, albums, and tracks. |
+| `fetchArtistBio` | Biography text and summary for an artist. |
+| `fetchArtistSocialStats` | Listener counts, play counts, or equivalent social figures. |
+| `fetchArtistAlbums` | List of album references for an artist. |
+| `fetchArtistTopTracks` | Most-played or featured tracks for an artist. |
+| `fetchArtistPlaylists` | Playlists associated with an artist. |
+| `fetchArtistRelatedArtists` | Artists similar to or related to the given artist. |
+| `fetchAlbumDetails` | Full album object including track listing and metadata. |
+
+## Implementation steps
+
+<Steps>
+  <Step title="Create an object implementing MetadataHost">
+    Build an object whose methods call your data source. You do not need to implement every method — throw or return sensible empty values for methods your source does not support.
+
+    ```typescript
+    import type { MetadataHost } from '@nuclearplayer/plugin-sdk';
+
+    const myMetadataProvider: MetadataHost & {
+      id: string;
+      kind: 'metadata';
+      name: string;
+    } = {
+      id: 'my-plugin.metadata',
+      kind: 'metadata',
+      name: 'My Metadata Source',
+
+      async search(params) {
+        const response = await fetch(
+          `https://example-api.com/search?q=${encodeURIComponent(params.query)}`,
+        );
+        return response.json();
+      },
+
+      async fetchArtistBio(artistId) {
+        const response = await fetch(
+          `https://example-api.com/artists/${artistId}/bio`,
+        );
+        return response.json();
+      },
+
+      async fetchArtistSocialStats(artistId) {
+        const response = await fetch(
+          `https://example-api.com/artists/${artistId}/stats`,
+        );
+        return response.json();
+      },
+
+      async fetchArtistAlbums(artistId) {
+        const response = await fetch(
+          `https://example-api.com/artists/${artistId}/albums`,
+        );
+        return response.json();
+      },
+
+      async fetchArtistTopTracks(artistId) {
+        const response = await fetch(
+          `https://example-api.com/artists/${artistId}/top-tracks`,
+        );
+        return response.json();
+      },
+
+      async fetchArtistPlaylists(artistId) {
+        const response = await fetch(
+          `https://example-api.com/artists/${artistId}/playlists`,
+        );
+        return response.json();
+      },
+
+      async fetchArtistRelatedArtists(artistId) {
+        const response = await fetch(
+          `https://example-api.com/artists/${artistId}/related`,
+        );
+        return response.json();
+      },
+
+      async fetchAlbumDetails(albumId) {
+        const response = await fetch(
+          `https://example-api.com/albums/${albumId}`,
+        );
+        return response.json();
+      },
+    };
+    ```
+  </Step>
+
+  <Step title="Register via api.Providers.register()">
+    Pass your provider object to `api.Providers.register()` in `onEnable`. Nuclear merges it with the `ProviderDescriptor` fields you included (`id`, `kind`, `name`) and makes it selectable in settings.
+
+    ```typescript
+    import type { NuclearPluginAPI } from '@nuclearplayer/plugin-sdk';
+
+    let providerId: string;
+
+    export default {
+      async onEnable(api: NuclearPluginAPI) {
+        providerId = api.Providers.register(myMetadataProvider);
+      },
+    };
+    ```
+  </Step>
+
+  <Step title="Unregister in onDisable">
+    Remove the provider when the plugin is disabled so Nuclear stops routing requests to it.
+
+    ```typescript
+    async onDisable(api: NuclearPluginAPI) {
+      api.Providers.unregister(providerId);
+    },
+    ```
+  </Step>
+</Steps>
+
+## Complete example
+
+```typescript
+import type {
+  MetadataHost,
+  NuclearPluginAPI,
+  ProviderDescriptor,
+} from '@nuclearplayer/plugin-sdk';
+
+type MetadataProviderDescriptor = ProviderDescriptor<'metadata'> & MetadataHost;
+
+const demoMetadataProvider: MetadataProviderDescriptor = {
+  id: 'demo-plugin.metadata',
+  kind: 'metadata',
+  name: 'Demo Metadata',
+
+  async search(params) {
+    const response = await fetch(
+      `https://example-api.com/search?q=${encodeURIComponent(params.query)}`,
+    );
+    return response.json();
+  },
+
+  async fetchArtistBio(artistId) {
+    const response = await fetch(
+      `https://example-api.com/artists/${artistId}/bio`,
+    );
+    return response.json();
+  },
+
+  async fetchArtistSocialStats(artistId) {
+    const response = await fetch(
+      `https://example-api.com/artists/${artistId}/stats`,
+    );
+    return response.json();
+  },
+
+  async fetchArtistAlbums(artistId) {
+    const response = await fetch(
+      `https://example-api.com/artists/${artistId}/albums`,
+    );
+    return response.json();
+  },
+
+  async fetchArtistTopTracks(artistId) {
+    const response = await fetch(
+      `https://example-api.com/artists/${artistId}/top-tracks`,
+    );
+    return response.json();
+  },
+
+  async fetchArtistPlaylists(artistId) {
+    return [];
+  },
+
+  async fetchArtistRelatedArtists(artistId) {
+    const response = await fetch(
+      `https://example-api.com/artists/${artistId}/related`,
+    );
+    return response.json();
+  },
+
+  async fetchAlbumDetails(albumId) {
+    const response = await fetch(
+      `https://example-api.com/albums/${albumId}`,
+    );
+    return response.json();
+  },
+};
+
+let providerId: string;
+
+export default {
+  async onEnable(api: NuclearPluginAPI) {
+    providerId = api.Providers.register(demoMetadataProvider);
+  },
+
+  async onDisable(api: NuclearPluginAPI) {
+    api.Providers.unregister(providerId);
+  },
+};
+```
+
+<Note>
+  Methods your source does not support should return empty arrays or throw a descriptive error. Do not return `null` or `undefined` — Nuclear expects the typed values from `@nuclearplayer/model`.
+</Note>

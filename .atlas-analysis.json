@@ -1,0 +1,126 @@
+{
+  "projectType": "saas",
+  "projectName": "Nuclear",
+  "projectDescription": "A free, open-source desktop music player that streams music from the web without ads or tracking, with a powerful plugin system and AI agent integration via MCP.",
+  "theme": "almond",
+  "primaryColor": "#040404",
+  "lightColor": "#8c8c8c",
+  "darkColor": "#252523",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "User Guide",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "download",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/search-and-playback",
+              "features/playlists",
+              "features/favorites",
+              "features/themes",
+              "features/keyboard-shortcuts"
+            ]
+          },
+          {
+            "group": "Plugins",
+            "pages": [
+              "plugins/using-plugins",
+              "plugins/plugin-store"
+            ]
+          },
+          {
+            "group": "MCP & AI Integration",
+            "pages": [
+              "mcp/overview",
+              "mcp/setup",
+              "mcp/tools-reference"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Plugin Development",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "development/quickstart",
+              "development/manifest",
+              "development/lifecycle"
+            ]
+          },
+          {
+            "group": "Domain APIs",
+            "pages": [
+              "development/api/settings",
+              "development/api/playback",
+              "development/api/queue",
+              "development/api/streaming",
+              "development/api/metadata",
+              "development/api/playlists",
+              "development/api/favorites",
+              "development/api/events",
+              "development/api/utilities"
+            ]
+          },
+          {
+            "group": "Providers",
+            "pages": [
+              "development/providers/overview",
+              "development/providers/streaming-provider",
+              "development/providers/metadata-provider"
+            ]
+          },
+          {
+            "group": "Publishing",
+            "pages": [
+              "development/publishing"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Ad-free streaming music player that sources tracks from the web",
+    "Powerful plugin system with a built-in plugin store",
+    "MCP server for AI agent control of the player",
+    "Cross-platform: Windows, macOS, and Linux",
+    "Multiple built-in and community themes",
+    "Playlist management with import/export support",
+    "Artist and album browsing with biographies and discographies",
+    "Queue management with shuffle, repeat, and drag-and-drop reordering",
+    "Localized in multiple languages",
+    "Keyboard shortcuts for all major actions"
+  ],
+  "publicApiSurface": [
+    "NuclearPluginAPI / NuclearAPI",
+    "NuclearPlugin (onLoad, onEnable, onDisable, onUnload lifecycle hooks)",
+    "api.Settings (register, get, set, subscribe)",
+    "api.Playback (play, pause, stop, toggle, seekTo, setVolume, setShuffleEnabled, setRepeatMode)",
+    "api.Queue (read and manipulate the playback queue)",
+    "api.Streaming (resolveCandidatesForTrack, resolveStreamForCandidate)",
+    "api.Metadata (search, fetchArtistBio, fetchArtistAlbums, fetchArtistTopTracks, fetchAlbumDetails)",
+    "api.Providers (register, unregister, list, getActive, setActive)",
+    "api.Favorites (manage favorite tracks)",
+    "api.Playlists (create, update, delete playlists)",
+    "api.Events (on trackStarted/trackFinished)",
+    "api.Dashboard (fetch dashboard content)",
+    "api.Discovery (fetch track recommendations)",
+    "api.Http (make HTTP requests, bypass CORS)",
+    "api.Logger (structured logging)",
+    "api.Ytdlp (yt-dlp integration)",
+    "api.Shell (open URLs in system browser)",
+    "StreamingProvider interface (searchForTrack, getStreamUrl)",
+    "PluginManifest (name, version, description, author, nuclear config)",
+    "MCP server at http://127.0.0.1:8800/mcp"
+  ]
+}

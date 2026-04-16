@@ -1,0 +1,70 @@
+---
+title: "Browse and install plugins from the plugin store"
+description: "Use Nuclear's built-in plugin store to search, filter by category, install, and update community plugins — all without leaving the app."
+---
+
+The plugin store is built into Nuclear, so you can find and install community plugins without opening a browser. Plugins are listed from the community plugin registry on GitHub and cover streaming sources, metadata providers, lyrics, dashboard content, and more.
+
+## Opening the plugin store
+
+Click **Plugins** in the left sidebar, then select the **Store** tab. Nuclear fetches the latest plugin list from the registry automatically when you open the tab.
+
+## Searching and browsing plugins
+
+Use the search bar at the top of the **Store** tab to filter plugins by name, description, or author. Type any part of what you are looking for and the list updates as you type.
+
+Below the search bar, a row of category chips lets you narrow the list further. Click a chip to show only plugins of that type:
+
+- **All** — show every available plugin
+- **Streaming** — audio stream providers
+- **Metadata** — artist and track information fetchers
+- **Lyrics** — lyric retrieval plugins
+- **Scrobbling** — listening history and scrobble integrations
+- **Other** — plugins that do not fit a specific category
+
+Combine a category chip with a search term to zero in on exactly what you need.
+
+## Installing a plugin
+
+<Steps>
+  <Step title="Find the plugin">
+    Search or browse until you see the plugin you want.
+  </Step>
+  <Step title="Click Install">
+    Click the **Install** button on the plugin card. Nuclear downloads and loads the plugin in the background. The button changes to **Installing…** while the operation is in progress.
+  </Step>
+  <Step title="Confirm installation">
+    Once complete, the button changes to **Installed**. Switch to the **Installed** tab to see the plugin and toggle it on.
+  </Step>
+</Steps>
+
+<Note>
+  Newly installed plugins are enabled by default. If a plugin registers a provider (such as a streaming source), Nuclear starts routing requests through it right away.
+</Note>
+
+## Updating plugins
+
+When a newer version of an installed plugin is available in the registry, an update indicator appears on the plugin card in the **Store** tab. Click **Update** to replace the installed version with the latest release. Nuclear reloads the plugin automatically after the update completes.
+
+<Tip>
+  Check the **Store** tab periodically or after a Nuclear update — plugin authors often release improvements alongside new Nuclear releases.
+</Tip>
+
+## Community plugin registry
+
+The plugin store pulls its data from the community plugin registry hosted on GitHub at [github.com/NuclearPlayer/plugin-registry](https://github.com/NuclearPlayer/plugin-registry). If you want to publish a plugin you built so others can install it from the store, submit it to that repository. See the registry README for submission guidelines.
+
+<Info>
+  Anyone can contribute to the registry. If you find a plugin listed there that no longer works or has been abandoned, you can open an issue or pull request on the registry repository.
+</Info>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Using plugins" icon="puzzle-piece" href="/plugins/using-plugins">
+    Learn how to enable, disable, and load plugins from a local folder.
+  </Card>
+  <Card title="Build a plugin" icon="plug" href="/development/quickstart">
+    Create your own plugin and publish it to the community registry.
+  </Card>
+</CardGroup>

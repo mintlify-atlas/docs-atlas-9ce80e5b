@@ -1,0 +1,39 @@
+---
+title: "Control Nuclear with AI agents via MCP"
+description: "Nuclear's built-in MCP server exposes playback, queue, playlists, favorites, and metadata tools to any MCP-compatible AI coding agent."
+---
+
+Nuclear includes a built-in [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server that exposes the player's full API to any MCP-compatible AI agent. Once enabled, your agent can search for music, control playback, build playlists, and manage your library — all through natural language.
+
+## What is MCP?
+
+MCP is an open standard that lets AI agents discover and call tools provided by external applications. Nuclear's MCP server implements this protocol, so any agent that supports MCP (Claude Code, OpenCode, Cursor, and others) can control the player directly without any custom integration work.
+
+## What you can do
+
+The Nuclear MCP server organizes its tools into seven domains:
+
+| Domain | What it covers |
+|---|---|
+| **Playback** | Play, pause, stop, seek, set volume, control shuffle and repeat |
+| **Queue** | Add, remove, reorder tracks; skip forward and back; jump to a specific item |
+| **Favorites** | Read and manage favorite tracks, albums, and artists |
+| **Playlists** | Create, edit, import, and delete playlists; save the current queue as a playlist |
+| **Metadata** | Search for music; fetch artist bios, discographies, top tracks, and album details |
+| **Dashboard** | Fetch trending tracks, artists, albums, new releases, and editorial playlists |
+| **Providers** | List and inspect the music providers registered in Nuclear |
+
+<Note>
+Enable the MCP server in **Settings** → **Integrations** before connecting an agent. The server runs on port 8800 by default.
+</Note>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Set up the MCP server" icon="plug" href="/mcp/setup">
+    Enable the server and add it to your AI agent in a few steps.
+  </Card>
+  <Card title="Tools reference" icon="wrench" href="/mcp/tools-reference">
+    Browse every available tool, its parameters, and what it returns.
+  </Card>
+</CardGroup>

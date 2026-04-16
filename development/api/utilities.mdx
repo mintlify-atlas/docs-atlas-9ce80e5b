@@ -1,0 +1,362 @@
+---
+title: "Utility APIs — HTTP, logging, shell, and yt-dlp"
+description: "Reference for Nuclear's built-in utility APIs: make HTTP requests, write structured logs, open external URLs, and integrate with yt-dlp from plugins."
+---
+
+Nuclear provides several utility APIs for common plugin needs: HTTP requests, structured logging, opening URLs in the browser, and yt-dlp integration. Each API is available as a named property on the `nuclear` object passed to your plugin's `activate` function.
+
+<AccordionGroup>
+
+<Accordion title="Http API" defaultOpen={false}>
+
+The Http API exposes a `fetch` function that behaves like the browser's native `fetch` but routes requests through Nuclear's main process. This bypasses CORS restrictions that would otherwise block cross-origin requests made from a renderer context, making it the correct way to call external APIs from a plugin.
+
+Access it via `nuclear.Http.fetch`.
+
+### `fetch(input, init?)`
+
+Makes an HTTP request and returns a standard `Response` object.
+
+<ParamField path="input" type="RequestInfo | URL" required>
+  The URL to request. Accepts a string, a `URL` object, or a `Request` object.
+</ParamField>
+
+<ParamField path="init" type="RequestInit">
+  Optional request options following the standard `RequestInit` interface. Internally serialized to **HttpRequestInit** before being forwarded to the host process.
+</ParamField>
+
+<ResponseField name="returns" type="Promise<Response>">
+  Resolves with a standard `Response` object. You can call `.json()`, `.text()`, or `.arrayBuffer()` on it as usual.
+</ResponseField>
+
+#### Supporting types
+
+**`HttpRequestInit`** — the serializable form of request options forwarded to the host:
+
+```typescript
+type HttpRequestInit = {
+  method?: string;
+  headers?: Record<string, string>;
+  body?: string;
+};
+```
+
+**`HttpResponseData`** — the raw data returned by the host before it is wrapped in a `Response`:
+
+```typescript
+type HttpResponseData = {
+  status: number;
+  headers: Record<string, string>;
+  body: string;
+};
+```
+
+#### Example
+
+```typescript
+import type { NuclearPluginAPI } from '@nuclearplayer/plugin-sdk';
+
+export default {
+  async onEnable(api: NuclearPluginAPI) {
+    // Fetch JSON from a third-party API — no CORS issues
+    const response = await api.Http.fetch('https://api.example.com/tracks?q=jazz', {
+      method: 'GET',
+      headers: {
+        'Accept': 'application/json',
+        'X-Api-Key': 'my-key',
+      },
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      console.log('Fetched tracks:', data);
+    }
+  },
+};
+```
+
+</Accordion>
+
+<Accordion title="Logger API" defaultOpen={false}>
+
+The Logger API writes structured log messages through Nuclear's logging infrastructure. Use it instead of `console.log` so messages are attributed to your plugin, routed through the correct log pipeline, and filterable by level.
+
+Access it via `nuclear.Logger`.
+
+### Log levels
+
+Messages are tagged with a **`LogLevel`**:
+
+```typescript
+type LogLevel = 'trace' | 'debug' | 'info' | 'warn' | 'error';
+```
+
+Levels follow conventional severity ordering: `trace` is the most verbose, `error` is the most severe.
+
+### Methods
+
+#### `trace(message)`
+
+Logs a message at the `trace` level. Use for extremely detailed diagnostic output.
+
+<ParamField path="message" type="string" required>
+  The message to log.
+</ParamField>
+
+#### `debug(message)`
+
+Logs a message at the `debug` level. Use during development for internal state inspection.
+
+<ParamField path="message" type="string" required>
+  The message to log.
+</ParamField>
+
+#### `info(message)`
+
+Logs a message at the `info` level. Use for routine operational events.
+
+<ParamField path="message" type="string" required>
+  The message to log.
+</ParamField>
+
+#### `warn(message)`
+
+Logs a message at the `warn` level. Use for recoverable problems or degraded behavior.
+
+<ParamField path="message" type="string" required>
+  The message to log.
+</ParamField>
+
+#### `error(message)`
+
+Logs a message at the `error` level. Use for failures that affect plugin functionality.
+
+<ParamField path="message" type="string" required>
+  The message to log.
+</ParamField>
+
+#### `log(level, message)`
+
+Logs a message at an explicitly specified level. Useful when the level is determined at runtime.
+
+<ParamField path="level" type="LogLevel" required>
+  One of `'trace'`, `'debug'`, `'info'`, `'warn'`, or `'error'`.
+</ParamField>
+
+<ParamField path="message" type="string" required>
+  The message to log.
+</ParamField>
+
+#### Example
+
+```typescript
+import type { NuclearPluginAPI } from '@nuclearplayer/plugin-sdk';
+
+export default {
+  async onEnable(api: NuclearPluginAPI) {
+    api.Logger.info('My plugin is starting up');
+
+    try {
+      await doSomething();
+      api.Logger.debug('doSomething completed successfully');
+    } catch (err) {
+      api.Logger.error(`doSomething failed: ${err.message}`);
+    }
+
+    // Dynamic level selection
+    const level = isDevelopment ? 'debug' : 'info';
+    api.Logger.log(level, 'Plugin initialized');
+  },
+};
+```
+
+</Accordion>
+
+<Accordion title="Shell API" defaultOpen={false}>
+
+The Shell API lets plugins open URLs in the user's default system browser or associated application. Use it to link out to artist pages, album pages, or any external resource without embedding a webview.
+
+Access it via `nuclear.Shell`.
+
+### `openExternal(url)`
+
+Opens the given URL in the user's default browser or the registered system handler for that URL scheme.
+
+<ParamField path="url" type="string" required>
+  A fully qualified URL to open. Supports `https://`, `http://`, and other registered URL schemes (e.g., `mailto:`).
+</ParamField>
+
+<ResponseField name="returns" type="Promise<void>">
+  Resolves when the system has accepted the open request. Does not wait for the browser to fully load the page.
+</ResponseField>
+
+#### Example
+
+```typescript
+import type { NuclearPluginAPI } from '@nuclearplayer/plugin-sdk';
+
+export default {
+  async onEnable(api: NuclearPluginAPI) {
+    // Open an artist page in the user's default browser
+    await api.Shell.openExternal('https://www.last.fm/music/Radiohead');
+
+    // Can also open other URL schemes handled by the OS
+    await api.Shell.openExternal('mailto:feedback@example.com');
+  },
+};
+```
+
+</Accordion>
+
+<Accordion title="Ytdlp API" defaultOpen={false}>
+
+The Ytdlp API provides access to the yt-dlp binary bundled with Nuclear. Use it to search for videos, resolve direct stream URLs, or fetch playlist metadata — all without leaving the plugin runtime.
+
+Access it via `nuclear.Ytdlp`.
+
+<Warning>
+  Check `nuclear.Ytdlp.available` before calling any Ytdlp methods. If the yt-dlp host has not been configured, all methods will throw an error.
+</Warning>
+
+### `available`
+
+A synchronous boolean property indicating whether the yt-dlp host is configured and ready.
+
+```typescript
+if (!nuclear.Ytdlp.available) {
+  nuclear.Logger.warn('yt-dlp is not available in this environment');
+  return;
+}
+```
+
+---
+
+### `search(query, maxResults?)`
+
+Searches for videos matching the given query string.
+
+<ParamField path="query" type="string" required>
+  Free-text search query.
+</ParamField>
+
+<ParamField path="maxResults" type="number">
+  Optional limit on the number of results returned. When omitted, a reasonable default is used.
+</ParamField>
+
+<ResponseField name="returns" type="Promise<YtdlpSearchResult[]>">
+  Resolves with an array of **YtdlpSearchResult** objects.
+</ResponseField>
+
+**`YtdlpSearchResult`**:
+
+```typescript
+type YtdlpSearchResult = {
+  id: string;
+  title: string;
+  duration: number | null;
+  thumbnail: string | null;
+};
+```
+
+---
+
+### `getStream(videoId)`
+
+Resolves the direct stream URL and metadata for a video.
+
+<ParamField path="videoId" type="string" required>
+  The video ID (not a full URL).
+</ParamField>
+
+<ResponseField name="returns" type="Promise<YtdlpStreamInfo>">
+  Resolves with a **YtdlpStreamInfo** object containing the direct audio/video stream URL and media metadata.
+</ResponseField>
+
+**`YtdlpStreamInfo`**:
+
+```typescript
+type YtdlpStreamInfo = {
+  stream_url: string;
+  duration: number | null;
+  title: string | null;
+  container: string | null;
+  codec: string | null;
+};
+```
+
+---
+
+### `getPlaylist(url)`
+
+Fetches the metadata and entry list for a playlist URL.
+
+<ParamField path="url" type="string" required>
+  The full URL of the playlist.
+</ParamField>
+
+<ResponseField name="returns" type="Promise<YtdlpPlaylistInfo>">
+  Resolves with a **YtdlpPlaylistInfo** object containing the playlist title and all of its entries.
+</ResponseField>
+
+**`YtdlpPlaylistInfo`** and related types:
+
+```typescript
+type YtdlpThumbnail = {
+  url: string;
+  width: number | null;
+  height: number | null;
+};
+
+type YtdlpPlaylistEntry = {
+  id: string;
+  title: string;
+  duration: number | null;
+  thumbnails: YtdlpThumbnail[];
+  channel: string | null;
+};
+
+type YtdlpPlaylistInfo = {
+  id: string;
+  title: string;
+  entries: YtdlpPlaylistEntry[];
+};
+```
+
+#### Example
+
+```typescript
+import type { NuclearPluginAPI } from '@nuclearplayer/plugin-sdk';
+
+export default {
+  async onEnable(api: NuclearPluginAPI) {
+    if (!api.Ytdlp.available) {
+      api.Logger.warn('yt-dlp not available, skipping');
+      return;
+    }
+
+    // Search for tracks
+    const results = await api.Ytdlp.search('Boards of Canada Roygbiv', 5);
+    api.Logger.info(`Found ${results.length} results`);
+
+    if (results.length > 0) {
+      const topResult = results[0];
+      api.Logger.info(`Top result: ${topResult.title} (${topResult.id})`);
+
+      // Resolve a direct stream URL for the top result
+      const stream = await api.Ytdlp.getStream(topResult.id);
+      api.Logger.info(`Stream URL: ${stream.stream_url}`);
+      api.Logger.info(`Codec: ${stream.codec}, Container: ${stream.container}`);
+    }
+
+    // Fetch a playlist by URL
+    const playlist = await api.Ytdlp.getPlaylist(
+      'https://www.youtube.com/playlist?list=PLexample'
+    );
+    api.Logger.info(`Playlist "${playlist.title}" has ${playlist.entries.length} entries`);
+  },
+};
+```
+
+</Accordion>
+
+</AccordionGroup>

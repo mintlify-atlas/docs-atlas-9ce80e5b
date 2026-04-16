@@ -1,0 +1,162 @@
+---
+title: "Streaming API — resolve audio streams for tracks"
+description: "Query the provider pipeline to find stream candidates for any track, then resolve a chosen candidate into a final playable stream URL."
+---
+
+The Streaming API lets plugins trigger stream resolution through Nuclear's provider chain without having to implement their own streaming logic. Given a `Track`, you can ask the host to find all potential stream candidates across every registered `StreamingProvider`, then resolve one of those candidates into a final playable URL. This is useful for plugins that need to verify whether a track is streamable, pre-warm the stream cache, or inspect resolution results before playback begins.
+
+<Note>
+  If you want to **supply** streams rather than consume them, register a `StreamingProvider` instead. The Streaming API described here is for plugins that want to **query** the existing provider pipeline at runtime.
+</Note>
+
+## Types
+
+### `StreamResolutionResult`
+
+The result of asking the host to find candidates for a track. A discriminated union based on `success`.
+
+```typescript
+type StreamResolutionResult =
+  | { success: true; candidates: StreamCandidate[] }
+  | { success: false; error: string };
+```
+
+<ResponseField name="success" type="boolean" required>
+  `true` when at least one provider returned candidates without error.
+</ResponseField>
+<ResponseField name="candidates" type="StreamCandidate[]">
+  Present when `success` is `true`. Array of candidate streams found across all providers. May be empty if providers ran successfully but found nothing.
+</ResponseField>
+<ResponseField name="error" type="string">
+  Present when `success` is `false`. Human-readable description of what went wrong.
+</ResponseField>
+
+### `StreamCandidate`
+
+A candidate stream returned by a provider before the final URL is resolved.
+
+```typescript
+type StreamCandidate = {
+  id: string;
+  title: string;
+  durationMs?: number;
+  thumbnail?: string;
+  stream?: Stream;
+  lastResolvedAtIso?: string;
+  failed: boolean;
+  source: ProviderRef;
+};
+```
+
+<ResponseField name="id" type="string" required>
+  Opaque identifier for this candidate, used by `resolveStreamForCandidate`.
+</ResponseField>
+<ResponseField name="title" type="string" required>
+  Display title for the candidate (typically the track title as found by the provider).
+</ResponseField>
+<ResponseField name="durationMs" type="number">
+  Duration in milliseconds, if known before full resolution.
+</ResponseField>
+<ResponseField name="thumbnail" type="string">
+  Thumbnail URL for the candidate, if available.
+</ResponseField>
+<ResponseField name="stream" type="Stream">
+  Already-resolved stream data, if the candidate was previously resolved and is still valid.
+</ResponseField>
+<ResponseField name="lastResolvedAtIso" type="string">
+  ISO 8601 timestamp of the last successful resolution for this candidate.
+</ResponseField>
+<ResponseField name="failed" type="boolean" required>
+  `true` if the last resolution attempt for this candidate failed.
+</ResponseField>
+<ResponseField name="source" type="ProviderRef" required>
+  Reference to the provider that produced this candidate.
+</ResponseField>
+
+## Methods
+
+### `resolveCandidatesForTrack`
+
+Query all registered streaming providers for candidates matching the given track.
+
+```typescript
+resolveCandidatesForTrack(track: Track): Promise<StreamResolutionResult>
+```
+
+<ParamField body="track" type="Track" required>
+  The track to search for. The host passes the track's artist names, title, and album to each provider's search method.
+</ParamField>
+
+Returns a `StreamResolutionResult`. On success, `candidates` contains all matches found across providers, sorted by provider priority.
+
+```typescript
+const result = await api.Streaming.resolveCandidatesForTrack(track);
+
+if (!result.success) {
+  console.error('Resolution failed:', result.error);
+  return;
+}
+
+console.log(`Found ${result.candidates.length} candidates`);
+for (const candidate of result.candidates) {
+  console.log(`- ${candidate.title} (from ${candidate.source.provider})`);
+}
+```
+
+### `resolveStreamForCandidate`
+
+Resolve a specific `StreamCandidate` into a final playable stream. This calls the originating provider's `getStreamUrl` method and attaches the result to the candidate.
+
+```typescript
+resolveStreamForCandidate(candidate: StreamCandidate): Promise<StreamCandidate | undefined>
+```
+
+<ParamField body="candidate" type="StreamCandidate" required>
+  A candidate previously returned by `resolveCandidatesForTrack`. The `source` field is used to route the request to the correct provider.
+</ParamField>
+
+Returns the updated `StreamCandidate` with a populated `stream` field, or `undefined` if resolution failed.
+
+```typescript
+const resolved = await api.Streaming.resolveStreamForCandidate(candidate);
+
+if (resolved?.stream) {
+  console.log('Stream URL:', resolved.stream.url);
+  console.log('Protocol:', resolved.stream.protocol);
+}
+```
+
+## Streaming API vs. StreamingProvider
+
+The table below summarizes when to use each approach.
+
+| | Streaming API | StreamingProvider |
+|---|---|---|
+| **Use when** | Your plugin needs to check or consume streams from existing providers | Your plugin provides a new audio source (e.g. a streaming service) |
+| **How** | Call `resolveCandidatesForTrack` / `resolveStreamForCandidate` at runtime | Register a provider with `searchForTrack` and `getStreamUrl` |
+| **Direction** | Plugin → host (consuming) | Plugin → host (supplying) |
+
+## Full example
+
+```typescript
+import type { NuclearPluginAPI } from '@nuclearplayer/plugin-sdk';
+
+export default {
+  async onEnable(api: NuclearPluginAPI) {
+    // Example: pre-fetch the best candidate for the current track
+    const currentItem = await api.Queue.getCurrentItem();
+    if (!currentItem) return;
+
+    const result = await api.Streaming.resolveCandidatesForTrack(currentItem.track);
+    if (!result.success || result.candidates.length === 0) return;
+
+    // Pick the first candidate and resolve it to a stream URL
+    const [topCandidate] = result.candidates;
+    const resolved = await api.Streaming.resolveStreamForCandidate(topCandidate);
+
+    if (resolved?.stream) {
+      console.log('Pre-resolved stream:', resolved.stream.url);
+    }
+  },
+};
+```

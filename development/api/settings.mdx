@@ -1,0 +1,339 @@
+---
+title: "Settings API — define and read plugin settings"
+description: "Register, read, write, and subscribe to plugin settings. Define typed setting definitions with built-in widgets or custom React components."
+---
+
+The Settings API lets your plugin declare its own configuration options, read and write their values at runtime, and react to changes in real time. Settings you register appear automatically in the Nuclear settings UI under your plugin's category, using the widget type you specify. You can also register fully custom React components for advanced UI needs.
+
+## Setting definition types
+
+Every setting you register must have one of the following `kind` values. Each kind maps to a specific TypeScript type and set of allowed widgets.
+
+<AccordionGroup>
+  <Accordion title="BooleanSettingDefinition">
+    A true/false toggle.
+
+    ```typescript
+    type BooleanSettingDefinition = {
+      id: string;
+      title: string;
+      description?: string;
+      category: SettingCategory;
+      kind: 'boolean';
+      default?: boolean;
+      hidden?: boolean;
+      source?: SettingSource;
+      widget?: BooleanWidget; // { type: 'toggle' }
+    };
+    ```
+  </Accordion>
+  <Accordion title="NumberSettingDefinition">
+    A numeric value with optional bounds and units.
+
+    ```typescript
+    type NumberSettingDefinition = {
+      id: string;
+      title: string;
+      description?: string;
+      category: SettingCategory;
+      kind: 'number';
+      default?: number;
+      hidden?: boolean;
+      source?: SettingSource;
+      widget?: NumberWidget;
+      min?: number;
+      max?: number;
+      step?: number;
+      unit?: string;
+    };
+    ```
+
+    `NumberWidget` can be a slider or a number input:
+
+    ```typescript
+    type NumberWidget =
+      | {
+          type: 'slider';
+          min?: number;
+          max?: number;
+          step?: number;
+          unit?: string;
+          startLabel?: string;
+          endLabel?: string;
+        }
+      | {
+          type: 'number-input';
+          min?: number;
+          max?: number;
+          step?: number;
+          unit?: string;
+        };
+    ```
+  </Accordion>
+  <Accordion title="StringSettingDefinition">
+    A free-form text value with optional format constraints.
+
+    ```typescript
+    type StringSettingDefinition = {
+      id: string;
+      title: string;
+      description?: string;
+      category: SettingCategory;
+      kind: 'string';
+      default?: string;
+      hidden?: boolean;
+      source?: SettingSource;
+      widget?: StringWidget;
+      format?: StringFormat; // 'text' | 'url' | 'path' | 'token' | 'language'
+      pattern?: string;
+      minLength?: number;
+      maxLength?: number;
+    };
+    ```
+
+    `StringWidget` can be a text input, password field, textarea, or info display:
+
+    ```typescript
+    type StringWidget =
+      | { type: 'text'; placeholder?: string }
+      | { type: 'password'; placeholder?: string }
+      | { type: 'textarea'; placeholder?: string; rows?: number }
+      | { type: 'info' };
+    ```
+  </Accordion>
+  <Accordion title="EnumSettingDefinition">
+    A value constrained to a fixed set of labelled options.
+
+    ```typescript
+    type EnumOption = { value: string; label: string };
+
+    type EnumSettingDefinition = {
+      id: string;
+      title: string;
+      description?: string;
+      category: SettingCategory;
+      kind: 'enum';
+      options: EnumOption[];
+      default?: string;
+      hidden?: boolean;
+      source?: SettingSource;
+      widget?: EnumWidget; // { type: 'select' } | { type: 'radio' }
+    };
+    ```
+  </Accordion>
+  <Accordion title="CustomSettingDefinition">
+    A setting backed by a custom React component registered via `registerWidget`.
+
+    ```typescript
+    type CustomSettingDefinition = {
+      id: string;
+      title: string;
+      description?: string;
+      category: SettingCategory;
+      kind: 'custom';
+      widgetId: string;
+      default?: SettingValue;
+      hidden?: boolean;
+      source?: SettingSource;
+    };
+    ```
+
+    The `widgetId` must match an ID you passed to `settings.registerWidget()`.
+  </Accordion>
+</AccordionGroup>
+
+## Methods
+
+<Tabs>
+  <Tab title="register">
+    Register one or more setting definitions with the host. Call this once during plugin initialization — typically in your plugin's `onLoad` hook.
+
+    ```typescript
+    register(defs: SettingDefinition[]): Promise<SettingsRegistrationResult>
+    ```
+
+    <ParamField body="defs" type="SettingDefinition[]" required>
+      Array of setting definitions to register. Each element must be one of
+      `BooleanSettingDefinition`, `NumberSettingDefinition`,
+      `StringSettingDefinition`, `EnumSettingDefinition`, or
+      `CustomSettingDefinition`.
+    </ParamField>
+
+    Returns a `SettingsRegistrationResult`:
+
+    <ResponseField name="registered" type="string[]">
+      The IDs of the settings that were successfully registered.
+    </ResponseField>
+
+    **Example — registering a toggle and a number setting:**
+
+    ```typescript
+    await api.Settings.register([
+      {
+        id: 'my-plugin.enable-feature',
+        title: 'Enable feature',
+        description: 'Turns the feature on or off.',
+        category: 'My Plugin',
+        kind: 'boolean',
+        default: true,
+        widget: { type: 'toggle' },
+      },
+      {
+        id: 'my-plugin.max-results',
+        title: 'Maximum results',
+        category: 'My Plugin',
+        kind: 'number',
+        default: 20,
+        min: 1,
+        max: 100,
+        widget: { type: 'slider', min: 1, max: 100, unit: 'results' },
+      },
+    ]);
+    ```
+  </Tab>
+  <Tab title="get">
+    Read the current value of a setting by its ID.
+
+    ```typescript
+    get<T extends SettingValue = SettingValue>(id: string): Promise<T | undefined>
+    ```
+
+    <ParamField body="id" type="string" required>
+      The setting ID as provided in the definition.
+    </ParamField>
+
+    Returns `Promise<T | undefined>`. The value is `undefined` if the setting has not been set and has no default, or if the ID does not exist.
+
+    ```typescript
+    const enabled = await api.Settings.get<boolean>('my-plugin.enable-feature');
+    if (enabled) {
+      // feature is active
+    }
+    ```
+  </Tab>
+  <Tab title="set">
+    Write a new value for a setting.
+
+    ```typescript
+    set<T extends SettingValue = SettingValue>(id: string, value: T): Promise<void>
+    ```
+
+    <ParamField body="id" type="string" required>
+      The setting ID to update.
+    </ParamField>
+    <ParamField body="value" type="T" required>
+      The new value. Must be JSON-serializable (`string | number | boolean | null` or nested arrays/objects of those).
+    </ParamField>
+
+    ```typescript
+    await api.Settings.set('my-plugin.max-results', 50);
+    ```
+  </Tab>
+  <Tab title="subscribe">
+    Subscribe to changes for a specific setting. The listener is called whenever the value changes.
+
+    ```typescript
+    subscribe<T extends SettingValue = SettingValue>(
+      id: string,
+      listener: (value: T | undefined) => void,
+    ): () => void
+    ```
+
+    <ParamField body="id" type="string" required>
+      The setting ID to watch.
+    </ParamField>
+    <ParamField body="listener" type="(value: T | undefined) => void" required>
+      Callback invoked with the new value on every change. Receives `undefined` if the value is cleared.
+    </ParamField>
+
+    Returns an **unsubscribe function**. Call it to stop receiving updates and prevent memory leaks.
+
+    ```typescript
+    const unsubscribe = api.Settings.subscribe<number>(
+      'my-plugin.max-results',
+      (value) => {
+        console.log('max results changed to', value);
+      },
+    );
+
+    // Later, when cleaning up:
+    unsubscribe();
+    ```
+  </Tab>
+</Tabs>
+
+## Widget registration
+
+For settings backed by custom React components, use `registerWidget` and `unregisterWidget`:
+
+```typescript
+registerWidget(widgetId: string, component: CustomWidgetComponent): void
+unregisterWidget(widgetId: string): void
+```
+
+Call `registerWidget` before calling `register` with a `CustomSettingDefinition` that references your `widgetId`. Call `unregisterWidget` in `onDisable` or `onUnload` to clean up.
+
+```typescript
+import type { NuclearPluginAPI, CustomWidgetComponent } from '@nuclearplayer/plugin-sdk';
+
+const MyWidget: CustomWidgetComponent = ({ value, setValue }) => (
+  <input value={String(value ?? '')} onChange={(e) => setValue(e.target.value)} />
+);
+
+export default {
+  async onLoad(api: NuclearPluginAPI) {
+    api.Settings.registerWidget('my-plugin.my-widget', MyWidget);
+    await api.Settings.register([{
+      id: 'my-plugin.custom-field',
+      title: 'Custom field',
+      category: 'My Plugin',
+      kind: 'custom',
+      widgetId: 'my-plugin.my-widget',
+    }]);
+  },
+  async onUnload(api: NuclearPluginAPI) {
+    api.Settings.unregisterWidget('my-plugin.my-widget');
+  },
+};
+```
+
+## React hook — `useSetting`
+
+For plugin UI built in React, `useSetting` binds a setting to component state. It loads the initial value, subscribes to changes, and returns a setter — all in one call.
+
+```typescript
+import { useSetting } from '@nuclearplayer/plugin-sdk';
+
+const [value, setValue] = useSetting<T>(host, id);
+```
+
+<ParamField body="host" type="SettingsHost | undefined" required>
+  The `SettingsHost` instance. Pass `undefined` during SSR or when the host is not yet available; the hook returns `[undefined, noop]` in that case.
+</ParamField>
+<ParamField body="id" type="string" required>
+  The setting ID to bind.
+</ParamField>
+
+Returns a `readonly [T | undefined, (nextValue: T) => void]` tuple. The setter calls `host.set` internally and is stable across re-renders.
+
+**Example — a React component that reads and writes a setting:**
+
+```tsx
+import { useSetting } from '@nuclearplayer/plugin-sdk';
+
+function MaxResultsInput({ host }: { host: SettingsHost }) {
+  const [maxResults, setMaxResults] = useSetting<number>(host, 'my-plugin.max-results');
+
+  return (
+    <input
+      type="number"
+      value={maxResults ?? 20}
+      onChange={(event) => setMaxResults(Number(event.target.value))}
+    />
+  );
+}
+```
+
+<Note>
+  `useSetting` subscribes to changes for the lifetime of the component and cleans up automatically on unmount. You do not need to call `subscribe` or `unsubscribe` manually when using this hook.
+</Note>

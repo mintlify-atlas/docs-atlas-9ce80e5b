@@ -1,0 +1,204 @@
+---
+title: "Playlists API — create and manage playlists from plugins"
+description: "Read, create, modify, and delete playlists from a Nuclear plugin. Subscribe to live updates whenever the user's playlist index changes."
+---
+
+The Playlists API gives plugins full read-write access to the user's playlist library. You can list all playlists, create new ones, add or remove tracks, reorder items, import an existing playlist object, and snapshot the current queue as a named playlist. Changes made through this API are persisted immediately and reflected in the Nuclear UI.
+
+Access the API via `nuclear.Playlists` inside your plugin entry point.
+
+## Methods
+
+### `getIndex()`
+
+Returns a summary list of every playlist in the library. Use this to display available playlists without loading their full track contents.
+
+<ResponseField name="returns" type="Promise<PlaylistIndexEntry[]>">
+  Resolves with an array of **PlaylistIndexEntry** objects, each containing the playlist `id` and `name`.
+</ResponseField>
+
+---
+
+### `getPlaylist(id)`
+
+Fetches the full contents of a single playlist by its ID, including all tracks.
+
+<ParamField path="id" type="string" required>
+  The unique identifier of the playlist to fetch.
+</ParamField>
+
+<ResponseField name="returns" type="Promise<Playlist | null>">
+  Resolves with the full **Playlist** object, or `null` if no playlist with that ID exists.
+</ResponseField>
+
+---
+
+### `createPlaylist(name)`
+
+Creates a new empty playlist with the given name.
+
+<ParamField path="name" type="string" required>
+  Display name for the new playlist. Does not need to be unique.
+</ParamField>
+
+<ResponseField name="returns" type="Promise<string>">
+  Resolves with the ID of the newly created playlist.
+</ResponseField>
+
+---
+
+### `deletePlaylist(id)`
+
+Permanently removes a playlist from the library.
+
+<ParamField path="id" type="string" required>
+  The unique identifier of the playlist to delete.
+</ParamField>
+
+<ResponseField name="returns" type="Promise<void>">
+  Resolves when the playlist has been deleted.
+</ResponseField>
+
+---
+
+### `addTracks(playlistId, tracks)`
+
+Appends one or more tracks to an existing playlist.
+
+<ParamField path="playlistId" type="string" required>
+  ID of the target playlist.
+</ParamField>
+
+<ParamField path="tracks" type="Track[]" required>
+  Array of **Track** objects to append. Tracks are added in the order provided.
+</ParamField>
+
+<ResponseField name="returns" type="Promise<PlaylistItem[]>">
+  Resolves with the newly created **PlaylistItem** records, which include their assigned item IDs.
+</ResponseField>
+
+---
+
+### `removeTracks(playlistId, itemIds)`
+
+Removes specific items from a playlist by their item IDs (not track IDs).
+
+<ParamField path="playlistId" type="string" required>
+  ID of the playlist to modify.
+</ParamField>
+
+<ParamField path="itemIds" type="string[]" required>
+  Array of playlist item IDs to remove. These are the IDs returned by `addTracks`, not the underlying track IDs.
+</ParamField>
+
+<ResponseField name="returns" type="Promise<void>">
+  Resolves when all specified items have been removed.
+</ResponseField>
+
+---
+
+### `reorderTracks(playlistId, from, to)`
+
+Moves a track from one position to another within a playlist.
+
+<ParamField path="playlistId" type="string" required>
+  ID of the playlist to modify.
+</ParamField>
+
+<ParamField path="from" type="number" required>
+  Zero-based index of the item to move.
+</ParamField>
+
+<ParamField path="to" type="number" required>
+  Zero-based index of the destination position.
+</ParamField>
+
+<ResponseField name="returns" type="Promise<void>">
+  Resolves when the reorder operation is complete.
+</ResponseField>
+
+---
+
+### `importPlaylist(playlist)`
+
+Imports a fully formed **Playlist** object into the library. Useful for migrating data from external sources.
+
+<ParamField path="playlist" type="Playlist" required>
+  A complete **Playlist** object including its tracks. The `id` field in the imported object may be overridden to avoid collisions.
+</ParamField>
+
+<ResponseField name="returns" type="Promise<string>">
+  Resolves with the ID assigned to the imported playlist in the library.
+</ResponseField>
+
+---
+
+### `saveQueueAsPlaylist(name)`
+
+Creates a new playlist from the player's current queue contents.
+
+<ParamField path="name" type="string" required>
+  Display name for the snapshot playlist.
+</ParamField>
+
+<ResponseField name="returns" type="Promise<string>">
+  Resolves with the ID of the newly created playlist.
+</ResponseField>
+
+---
+
+### `subscribe(listener)`
+
+Registers a listener that is called whenever the playlist index changes — for example, when a playlist is created, deleted, or renamed.
+
+<ParamField path="listener" type="PlaylistsListener" required>
+  A callback of type `(index: PlaylistIndexEntry[]) => void`. Called immediately with the current index, then on every subsequent change.
+</ParamField>
+
+<ResponseField name="returns" type="() => void">
+  A cleanup function. Call it to unsubscribe the listener and stop receiving updates.
+</ResponseField>
+
+---
+
+## Example: create a playlist and add tracks
+
+```typescript
+import type { NuclearPluginAPI } from '@nuclearplayer/plugin-sdk';
+
+let unsubscribe: (() => void) | undefined;
+
+export default {
+  async onEnable(api: NuclearPluginAPI) {
+    // Create a new playlist and capture its ID
+    const playlistId = await api.Playlists.createPlaylist('My Plugin Picks');
+
+    // Build a couple of tracks to add (use the Track model shape)
+    const tracks = [
+      {
+        title: 'Karma Police',
+        artists: [{ name: 'Radiohead', roles: [] }],
+        source: { provider: 'my-plugin', id: 'karma-police' },
+      },
+      {
+        title: 'Glory Box',
+        artists: [{ name: 'Portishead', roles: [] }],
+        source: { provider: 'my-plugin', id: 'glory-box' },
+      },
+    ];
+
+    // Add the tracks and inspect the resulting PlaylistItem records
+    const items = await api.Playlists.addTracks(playlistId, tracks);
+    console.log(`Added ${items.length} tracks to playlist ${playlistId}`);
+
+    // Subscribe to changes so the plugin reacts when the user edits playlists
+    unsubscribe = api.Playlists.subscribe((index) => {
+      console.log('Playlist index updated:', index.map((entry) => entry.name));
+    });
+  },
+
+  async onDisable() {
+    unsubscribe?.();
+  },
+};
+```
